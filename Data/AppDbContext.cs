@@ -28,6 +28,7 @@ public class AppDbContext : DbContext
     public DbSet<PetVaccination> PetVaccinations => Set<PetVaccination>();
 
     public DbSet<VetClinic> VetClinics => Set<VetClinic>();
+    public DbSet<VetAppointment> VetAppointments => Set<VetAppointment>();
 
     // 🔥 EKLEMEN GEREKENLER
     public DbSet<Swipe> Swipes => Set<Swipe>();
