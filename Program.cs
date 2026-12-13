@@ -2244,6 +2244,34 @@ app.MapPost("/reports", async (
 }).RequireAuthorization();
 
 // BLOCK USER
+
+// AUTHENTICATED BLOCKED USERS LIST
+app.MapGet("/blocks/me", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var blockedIds = await db.UserBlocks
+        .AsNoTracking()
+        .Where(x => x.BlockerUserId == userId.Value)
+        .Select(x => x.BlockedUserId)
+        .Distinct()
+        .ToListAsync();
+
+    var users = await db.Users
+        .AsNoTracking()
+        .Where(x => blockedIds.Contains(x.Id))
+        .OrderBy(x => x.Id)
+        .ToListAsync();
+
+    return Results.Ok(users.Select(ToDto).ToList());
+}).RequireAuthorization();
+
 app.MapPost("/blocks", async (
     UserBlockRequest req,
     AppDbContext db,
