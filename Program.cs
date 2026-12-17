@@ -368,6 +368,7 @@ using (var scope = app.Services.CreateScope())
     await LoyalAnimal.Server.Data.StoreSubscriptionSchema.InitializeAsync(db);
     await LoyalAnimal.Server.Data.StoreReferenceSchema.InitializeAsync(db);
     await LoyalAnimal.Server.Data.StoreSubscriptionOwnershipSchema.InitializeAsync(db);
+    await LoyalAnimal.Server.Data.PaymentSchema.InitializeAsync(db);
     await LoyalAnimal.Server.Data.PayTrTransferSchema.InitializeAsync(db);
 }
 
