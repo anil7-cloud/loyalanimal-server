@@ -59,6 +59,19 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<PetService>();
 builder.Services.AddHostedService<CloudinaryDeletionWorker>();
 builder.Services.AddHttpClient<VerificationEmailService>();
+builder.Services.AddSingleton<PetAiImageOptions>();
+
+builder.Services.AddHttpClient<PetAiImageService>(client =>
+{
+    client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
+})
+.ConfigurePrimaryHttpMessageHandler(() =>
+    new System.Net.Http.HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    });
+
 builder.Services.AddHttpClient<AiVetService>();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -100,6 +113,248 @@ builder.Services.AddAuthorization(options =>
         policy => policy.RequireRole("Admin"));
 });
 
+
+builder.Services.AddHostedService<
+    LoyalAnimal.Server.Services.PetSitterBookingExpirationWorker>();
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.PetAiRequestLimiter>();
+
+builder.Services.AddSingleton<PetAiVideoOptions>();
+builder.Services.AddScoped<PetAiVideoQuotaService>();
+builder.Services.AddScoped<PetAiVideoJobService>();
+builder.Services.AddScoped<PetAiVideoStateService>();
+builder.Services.AddScoped<PetAiVideoIdempotencyService>();
+builder.Services.AddScoped<PetAiVideoAtomicRequestService>();
+builder.Services.AddScoped<PetAiVideoCleanupService>();
+builder.Services.AddSingleton<IPetAiVideoProvider, DisabledPetAiVideoProvider>();
+builder.Services.AddHostedService<PetAiVideoExpirationWorker>();
+
+
+// PAYTR PAYMENT SERVICE REGISTRATION
+
+builder.Services.AddSingleton<
+    LoyalAnimal.Server.Services.Payments.PayTrOptions>();
+
+builder.Services.AddSingleton<
+    LoyalAnimal.Server.Services.Payments.PayTrCallbackVerifier>();
+
+builder.Services.AddSingleton<
+    LoyalAnimal.Server.Services.Payments.PayTrTokenRequestBuilder>();
+
+builder.Services.AddHttpClient<
+    LoyalAnimal.Server.Services.Payments.PayTrTokenClient>(
+    client =>
+    {
+        client.Timeout =
+            System.Threading.Timeout.InfiniteTimeSpan;
+
+        client.MaxResponseContentBufferSize = 16384;
+    })
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new System.Net.Http.HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseDefaultCredentials = false,
+            MaxConnectionsPerServer = 8,
+            AutomaticDecompression =
+                System.Net.DecompressionMethods.None
+        })
+    .RedactLoggedHeaders(_ => true);
+
+
+// PAYTR CENTRAL PAYMENT REGISTRATION
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrPaymentTargetService>();
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrPaymentCreationService>();
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrSettlementService>();
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrCallbackService>();
+
+builder.Services.AddHttpClient<
+    LoyalAnimal.Server.Services.Payments.PayTrStatusClient>(
+    client =>
+    {
+        client.Timeout =
+            System.Threading.Timeout.InfiniteTimeSpan;
+
+        client.MaxResponseContentBufferSize = 65536;
+    })
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseDefaultCredentials = false,
+            MaxConnectionsPerServer = 8,
+            AutomaticDecompression =
+                System.Net.DecompressionMethods.None
+        })
+    .RedactLoggedHeaders(_ => true);
+
+
+// PAYTR RECONCILIATION REGISTRATION
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrReconciliationService>();
+
+
+// PAYTR BASKET SERVICE REGISTRATION
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrBasketService>();
+
+
+// PAYTR CUSTOMER SERVICE REGISTRATION
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrCustomerService>();
+
+
+// PAYTR CHECKOUT SERVICE REGISTRATION
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrCheckoutClaimService>();
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrCheckoutCompletionService>();
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrCheckoutService>();
+
+
+// PAYTR RECOVERY REGISTRATION
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.PayTrPaymentRecoveryService>();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Refunds.PayTrSandbox>();
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.Idempotency.PayTrIdempotentRefundService>();
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Refunds.PayTrRefundApiOptions>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Refunds.PayTrRefundReadService>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Refunds.PayTrRefundDetailService>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Idempotency.PayTrResilientRefundService>();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Refunds.PayTrRefundApiReservationService>();
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Transfers.PayTrTransferOptions>();
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreProviderOptions>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreSubscriptionOwnershipService>();
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreAccountBinding>();
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleStoreApiToken>();
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Subscriptions.GoogleStoreApiToken>();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreEntitlementService>();
+
+builder.Services.AddHttpClient<LoyalAnimal.Server.Services.Payments.Subscriptions.GoogleStoreOAuthClient>(
+    client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new System.Net.Http.HttpClientHandler
+        {
+            AllowAutoRedirect = false
+        }).RemoveAllLoggers();
+
+builder.Services.AddHttpClient<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleStoreTransactionClient>(
+    client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new System.Net.Http.HttpClientHandler
+        {
+            AllowAutoRedirect = false
+        }).RemoveAllLoggers();
+
+builder.Services.AddHttpClient<LoyalAnimal.Server.Services.Payments.Subscriptions.GoogleStoreTransactionClient>(
+    client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new System.Net.Http.HttpClientHandler
+        {
+            AllowAutoRedirect = false
+        }).RemoveAllLoggers();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleTrustedRoot>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleCertificateValidator>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleJwsVerifier>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.ApplePurchaseVerifier>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.GooglePurchaseVerifier>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.IStorePurchaseVerifier, LoyalAnimal.Server.Services.Payments.Subscriptions.StorePurchaseVerifier>();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreSubscriptionPersistence>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StorePremiumAccess>();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StorePurchaseCoordinator>();
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Subscriptions.StorePurchaseApiOptions>();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreSubscriptionInvalidation>();
+
+
+builder.Services.AddHttpClient<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleSubscriptionStatusClient>(
+    client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new System.Net.Http.HttpClientHandler
+        {
+            AllowAutoRedirect = false
+        })
+    .RemoveAllLoggers();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleCurrentSubscriptionVerifier>();
+
+
+builder.Services.AddSingleton<LoyalAnimal.Server.Services.Payments.Subscriptions.GoogleAcknowledgementOptions>();
+
+builder.Services.AddHttpClient<LoyalAnimal.Server.Services.Payments.Subscriptions.GoogleAcknowledgementClient>(
+    client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() =>
+        new System.Net.Http.HttpClientHandler
+        {
+            AllowAutoRedirect = false
+        })
+    .RemoveAllLoggers();
+
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.Subscriptions
+        .GooglePurchaseCompletionService>();
+
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.Subscriptions
+        .GooglePaymentConfirmationService>();
+
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.Subscriptions
+        .StoreReferenceRepository>();
+
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.Subscriptions
+        .StoreRefreshCandidates>();
+
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreLifecycleOptions>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.GoogleSubscriptionRefreshService>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.AppleSubscriptionRefreshService>();
+builder.Services.AddScoped<LoyalAnimal.Server.Services.Payments.Subscriptions.StoreSubscriptionRefreshService>();
+
+
+builder.Services.AddHostedService<
+    LoyalAnimal.Server.Services.Payments.Subscriptions
+        .StoreLifecycleWorker>();
+
+
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.Subscriptions
+        .AppleRevocationVerifier>();
+
 var app = builder.Build();
 
 // DB INIT
@@ -107,6 +362,13 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
+    await LoyalAnimal.Server.Data
+        .GooglePaymentConfirmationSchema.InitializeAsync(db);
+
+    await LoyalAnimal.Server.Data.StoreSubscriptionSchema.InitializeAsync(db);
+    await LoyalAnimal.Server.Data.StoreReferenceSchema.InitializeAsync(db);
+    await LoyalAnimal.Server.Data.StoreSubscriptionOwnershipSchema.InitializeAsync(db);
+    await LoyalAnimal.Server.Data.PayTrTransferSchema.InitializeAsync(db);
 }
 
 // Persistent Cloudinary deletion queue.
@@ -856,6 +1118,3795 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+
+// PET SITTER DATABASE INITIALIZATION
+using (var sitterScope = app.Services.CreateScope())
+{
+    var sitterDb = sitterScope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+
+    var videoTableExists = false;
+
+    var schemaConnection =
+        sitterDb.Database.GetDbConnection();
+
+    await sitterDb.Database.OpenConnectionAsync();
+
+    try
+    {
+        await using var command =
+            schemaConnection.CreateCommand();
+
+        if (sitterDb.Database.ProviderName ==
+            "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            command.CommandText =
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='PetAiVideoJobs'";
+        }
+        else if (sitterDb.Database.ProviderName ==
+            "Npgsql.EntityFrameworkCore.PostgreSQL")
+        {
+            command.CommandText =
+                """SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'PetAiVideoJobs'""";
+        }
+        else
+        {
+            throw new InvalidOperationException(
+                "Unsupported database provider.");
+        }
+
+        videoTableExists =
+            Convert.ToInt64(
+                await command.ExecuteScalarAsync()) > 0;
+    }
+    finally
+    {
+        await sitterDb.Database.CloseConnectionAsync();
+    }
+
+    if (videoTableExists)
+    {
+        await LoyalAnimal.Server.Data
+            .PetAiVideoSchemaUpgradeService
+            .UpgradeAsync(sitterDb);
+    }
+
+    using var sitterSchemaTransaction =
+        sitterDb.Database.BeginTransaction();
+
+    foreach (var sql in
+        LoyalAnimal.Server.Data.PetSitterSchema
+            .GenerateCommands(sitterDb))
+    {
+        sitterDb.Database.ExecuteSqlRaw(sql);
+    }
+
+    sitterSchemaTransaction.Commit();
+}
+
+
+
+// PAYTR DATABASE INITIALIZATION
+
+await LoyalAnimal.Server.Services.Payments
+    .PayTrSchemaInitializer.InitializeAsync(app.Services);
+
+
+// PAYTR ENDPOINT REGISTRATION
+
+LoyalAnimal.Server.Services.Payments
+    .PayTrPaymentEndpoints.MapPayTrPaymentEndpoints(app);
+
+// PET SITTER PUBLIC LIST
+app.MapGet("/pet-sitters", async (
+    AppDbContext db,
+    string? city,
+    string? district,
+    int? page,
+    int? pageSize) =>
+{
+    var currentPage = page ?? 1;
+    var size = pageSize ?? 20;
+
+    if (currentPage < 1 || currentPage > 10000 ||
+        size < 1 || size > 100)
+        return Results.BadRequest();
+
+    city = city?.Trim();
+    district = district?.Trim();
+
+    if ((city?.Length ?? 0) > 100 ||
+        (district?.Length ?? 0) > 100)
+        return Results.BadRequest();
+
+    var query = db.PetSitters.AsNoTracking()
+        .Where(x => x.IsApproved && x.IsActive);
+
+    if (!string.IsNullOrWhiteSpace(city))
+        query = query.Where(x => x.City == city);
+
+    if (!string.IsNullOrWhiteSpace(district))
+        query = query.Where(x => x.District == district);
+
+    var total = await query.CountAsync();
+
+    var items = await query
+        .OrderByDescending(x => x.CreatedAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Skip((currentPage - 1) * size)
+        .Take(size)
+        .Select(x => new
+        {
+            x.Id,
+            x.DisplayName,
+            x.Description,
+            x.City,
+            x.District,
+            x.PhotoUrl,
+            x.ExperienceYears
+        })
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        items,
+        total,
+        page = currentPage,
+        pageSize = size
+    });
+});
+
+// PET SITTER DETAILS
+app.MapGet("/pet-sitters/{sitterId:int}", async (
+    int sitterId,
+    AppDbContext db) =>
+{
+    var sitter = await db.PetSitters
+        .AsNoTracking()
+        .Where(x =>
+            x.Id == sitterId &&
+            x.IsApproved &&
+            x.IsActive)
+        .Select(x => new
+        {
+            x.Id,
+            x.DisplayName,
+            x.Description,
+            x.City,
+            x.District,
+            x.PhotoUrl,
+            x.ExperienceYears
+        })
+        .FirstOrDefaultAsync();
+
+    if (sitter == null)
+        return Results.NotFound();
+
+    var services = await db.PetSitterServices
+        .AsNoTracking()
+        .Where(x =>
+            x.PetSitterId == sitterId &&
+            x.IsActive)
+        .Select(x => new
+        {
+            x.Id,
+            x.ServiceType,
+            x.Description,
+            x.DurationMinutes,
+            x.Price,
+            x.Currency
+        })
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        sitter,
+        services
+    });
+});
+
+// MY PET SITTER PROFILE
+app.MapGet("/pet-sitters/mine", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var sitter = await db.PetSitters
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.OwnerUserId == userId.Value);
+
+    if (sitter == null)
+        return Results.NotFound();
+
+    return Results.Ok(sitter);
+}).RequireAuthorization();
+
+// PET SITTER APPLICATION
+app.MapPost("/pet-sitters", async (
+    LoyalAnimal.Shared.PetSitter input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var name = input.DisplayName?.Trim() ?? "";
+    var description = input.Description?.Trim() ?? "";
+    var city = input.City?.Trim() ?? "";
+    var district = input.District?.Trim() ?? "";
+
+    if (name.Length < 2 || name.Length > 150 ||
+        description.Length < 10 ||
+        description.Length > 3000 ||
+        city.Length < 2 || city.Length > 100 ||
+        district.Length < 2 || district.Length > 100 ||
+        input.ExperienceYears < 0 ||
+        input.ExperienceYears > 80)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz basvuru bilgileri."
+        });
+    }
+
+    if (!await db.Users.AnyAsync(x =>
+        x.Id == userId.Value))
+        return Results.Unauthorized();
+
+    if (await db.PetSitters.AnyAsync(x =>
+        x.OwnerUserId == userId.Value))
+    {
+        return Results.Conflict(new
+        {
+            message = "Bakici profiliniz zaten mevcut."
+        });
+    }
+
+    var sitter = new LoyalAnimal.Shared.PetSitter
+    {
+        OwnerUserId = userId.Value,
+        DisplayName = name,
+        Description = description,
+        City = city,
+        District = district,
+        ExperienceYears = input.ExperienceYears,
+        PhotoUrl = "",
+        IsApproved = false,
+        IsActive = false,
+        CreatedAtUtc = DateTime.UtcNow
+    };
+
+    db.PetSitters.Add(sitter);
+
+    try
+    {
+        await db.SaveChangesAsync();
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        when (
+            ex.InnerException is Npgsql.PostgresException pg
+                && pg.SqlState == "23505"
+            ||
+            ex.InnerException is Microsoft.Data.Sqlite.SqliteException sq
+                && sq.SqliteExtendedErrorCode == 2067)
+    {
+        return Results.Conflict(new
+        {
+            message = "Bakici profili zaten mevcut."
+        });
+    }
+
+    return Results.Created(
+        $"/pet-sitters/mine",
+        new
+        {
+            sitter.Id,
+            sitter.IsApproved,
+            sitter.IsActive,
+            message = "Basvurunuz onay bekliyor."
+        });
+}).RequireAuthorization();
+
+
+// PET SITTER ADMIN AUTHORIZATION
+async Task<bool> IsPetSitterAdminAsync(
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal)
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    return userId.HasValue &&
+        await db.Users.AnyAsync(x =>
+            x.Id == userId.Value && x.IsAdmin);
+}
+
+// PENDING PET SITTER APPLICATIONS
+app.MapGet("/admin/pet-sitters/pending", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal,
+    int? page,
+    int? pageSize) =>
+{
+    if (!await IsPetSitterAdminAsync(db, principal))
+        return Results.Forbid();
+
+    var currentPage = page ?? 1;
+    var size = pageSize ?? 20;
+
+    if (currentPage < 1 || currentPage > 10000 ||
+        size < 1 || size > 100)
+        return Results.BadRequest();
+
+    var query = db.PetSitters
+        .AsNoTracking()
+        .Where(x => !x.IsApproved && !x.IsActive);
+
+    var total = await query.CountAsync();
+
+    var items = await query
+        .OrderBy(x => x.CreatedAtUtc)
+        .ThenBy(x => x.Id)
+        .Skip((currentPage - 1) * size)
+        .Take(size)
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        items,
+        total,
+        page = currentPage,
+        pageSize = size
+    });
+}).RequireAuthorization();
+
+// APPROVE PET SITTER
+app.MapPost(
+    "/admin/pet-sitters/{sitterId:int}/approve",
+    async (
+        int sitterId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    if (!await IsPetSitterAdminAsync(db, principal))
+        return Results.Forbid();
+
+    var updated = await db.PetSitters
+        .Where(x =>
+            x.Id == sitterId &&
+            !x.IsApproved &&
+            !x.IsActive)
+        .ExecuteUpdateAsync(setters => setters
+            .SetProperty(x => x.IsApproved, true)
+            .SetProperty(x => x.IsActive, true));
+
+    if (updated == 0)
+    {
+        if (!await db.PetSitters.AnyAsync(
+            x => x.Id == sitterId))
+            return Results.NotFound();
+
+        return Results.Conflict(new
+        {
+            message = "Basvuru onaylanabilir durumda degil."
+        });
+    }
+
+    return Results.Ok(new
+    {
+        success = true,
+        sitterId,
+        isApproved = true,
+        isActive = true
+    });
+}).RequireAuthorization();
+
+// REJECT PET SITTER APPLICATION
+app.MapPost(
+    "/admin/pet-sitters/{sitterId:int}/reject",
+    async (
+        int sitterId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    if (!await IsPetSitterAdminAsync(db, principal))
+        return Results.Forbid();
+
+    await using var transaction =
+        await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+    var sitter = await db.PetSitters
+        .FirstOrDefaultAsync(x => x.Id == sitterId);
+
+    if (sitter == null)
+        return Results.NotFound();
+
+    if (sitter.IsApproved || sitter.IsActive)
+        return Results.Conflict(new
+        {
+            message = "Sadece bekleyen basvurular reddedilebilir."
+        });
+
+    var hasDependencies =
+        await db.PetSitterServices.AnyAsync(
+            x => x.PetSitterId == sitterId) ||
+        await db.PetSitterAvailabilities.AnyAsync(
+            x => x.PetSitterId == sitterId) ||
+        await db.PetSitterBookings.AnyAsync(
+            x => x.PetSitterId == sitterId) ||
+        await db.PetSitterReviews.AnyAsync(
+            x => x.PetSitterId == sitterId) ||
+        await db.PetWalkSessions.AnyAsync(
+            x => x.PetSitterId == sitterId);
+
+    if (hasDependencies ||
+        !string.IsNullOrWhiteSpace(sitter.PhotoUrl))
+        return Results.Conflict(new
+        {
+            message = "Bagli kayitlar nedeniyle basvuru silinemedi."
+        });
+
+    var deleted = await db.PetSitters
+        .Where(x =>
+            x.Id == sitterId &&
+            !x.IsApproved &&
+            !x.IsActive)
+        .ExecuteDeleteAsync();
+
+    if (deleted != 1)
+        return Results.Conflict();
+
+    await transaction.CommitAsync();
+
+    return Results.Ok(new
+    {
+        success = true,
+        sitterId,
+        message = "Basvuru reddedildi."
+    });
+}).RequireAuthorization();
+
+
+// PET SITTER SERVICE VALIDATION
+bool IsValidPetSitterService(
+    LoyalAnimal.Shared.PetSitterService input)
+{
+    var type = input.ServiceType?.Trim() ?? "";
+    var description = input.Description?.Trim() ?? "";
+
+    return new[]
+    {
+        "DogWalking",
+        "HomeVisit",
+        "PetSitting",
+        "DayCare",
+        "OvernightCare"
+    }.Contains(type)
+        && description.Length <= 2000
+        && input.DurationMinutes >= 15
+        && input.DurationMinutes <= 10080
+        && input.Price >= 1m
+        && input.Price <= 1000000m
+        && decimal.Round(input.Price, 2) == input.Price
+        && string.Equals(
+            input.Currency?.Trim(),
+            "TRY",
+            StringComparison.OrdinalIgnoreCase);
+}
+
+// MY PET SITTER SERVICES
+app.MapGet("/pet-sitters/services/mine", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var services = await db.PetSitterServices
+        .AsNoTracking()
+        .Where(x => db.PetSitters.Any(s =>
+            s.Id == x.PetSitterId &&
+            s.OwnerUserId == userId.Value))
+        .OrderByDescending(x => x.Id)
+        .ToListAsync();
+
+    return Results.Ok(services);
+}).RequireAuthorization();
+
+// CREATE PET SITTER SERVICE
+app.MapPost("/pet-sitters/services", async (
+    LoyalAnimal.Shared.PetSitterService input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (!IsValidPetSitterService(input))
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz hizmet bilgileri."
+        });
+
+    var sitter = await db.PetSitters
+        .FirstOrDefaultAsync(x =>
+            x.OwnerUserId == userId.Value &&
+            x.IsApproved &&
+            x.IsActive);
+
+    if (sitter == null)
+        return Results.Forbid();
+
+    var service = new LoyalAnimal.Shared.PetSitterService
+    {
+        PetSitterId = sitter.Id,
+        ServiceType = input.ServiceType.Trim(),
+        Description = input.Description?.Trim() ?? "",
+        DurationMinutes = input.DurationMinutes,
+        Price = input.Price,
+        Currency = "TRY",
+        IsActive = true
+    };
+
+    db.PetSitterServices.Add(service);
+
+    await db.SaveChangesAsync();
+
+    return Results.Created(
+        "/pet-sitters/services/mine",
+        service);
+}).RequireAuthorization();
+
+// UPDATE PET SITTER SERVICE
+app.MapPut("/pet-sitters/services/{serviceId:int}", async (
+    int serviceId,
+    LoyalAnimal.Shared.PetSitterService input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (!IsValidPetSitterService(input))
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz hizmet bilgileri."
+        });
+
+    var type = input.ServiceType.Trim();
+    var description = input.Description?.Trim() ?? "";
+
+    var updated = await db.PetSitterServices
+        .Where(x =>
+            x.Id == serviceId &&
+            db.PetSitters.Any(s =>
+                s.Id == x.PetSitterId &&
+                s.OwnerUserId == userId.Value &&
+                s.IsApproved &&
+                s.IsActive) &&
+            (!db.PetSitterBookings.Any(b =>
+                b.ServiceId == x.Id) ||
+             (x.ServiceType == type &&
+              x.Description == description &&
+              x.DurationMinutes == input.DurationMinutes &&
+              x.Price == input.Price &&
+              x.Currency == "TRY")))
+        .ExecuteUpdateAsync(setters => setters
+            .SetProperty(x => x.ServiceType, type)
+            .SetProperty(x => x.Description, description)
+            .SetProperty(x => x.DurationMinutes,
+                input.DurationMinutes)
+            .SetProperty(x => x.Price, input.Price)
+            .SetProperty(x => x.Currency, "TRY")
+            .SetProperty(x => x.IsActive, input.IsActive));
+
+    if (updated == 0)
+    {
+        var owned = await db.PetSitterServices
+            .AnyAsync(x =>
+                x.Id == serviceId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value &&
+                    s.IsApproved &&
+                    s.IsActive));
+
+        if (!owned)
+            return Results.NotFound();
+
+        var historicalBooking =
+            await db.PetSitterBookings.AnyAsync(b =>
+                b.ServiceId == serviceId);
+
+        if (historicalBooking)
+            return Results.Conflict(new
+            {
+                message =
+                    "Rezervasyonu bulunan hizmetin bilgileri degistirilemez. Yeni hizmet olusturabilirsiniz."
+            });
+
+        return Results.Conflict();
+    }
+
+    return Results.Ok(new
+    {
+        success = true,
+        serviceId
+    });
+
+}).RequireAuthorization();
+
+// DEACTIVATE PET SITTER SERVICE
+app.MapDelete("/pet-sitters/services/{serviceId:int}", async (
+    int serviceId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var updated = await db.PetSitterServices
+        .Where(x =>
+            x.Id == serviceId &&
+            db.PetSitters.Any(s =>
+                s.Id == x.PetSitterId &&
+                s.OwnerUserId == userId.Value))
+        .ExecuteUpdateAsync(setters => setters
+            .SetProperty(x => x.IsActive, false));
+
+    if (updated == 0)
+        return Results.NotFound();
+
+    return Results.Ok(new
+    {
+        success = true,
+        serviceId,
+        isActive = false
+    });
+}).RequireAuthorization();
+
+
+// PUBLIC PET SITTER AVAILABILITY
+app.MapGet(
+    "/pet-sitters/{sitterId:int}/availability",
+    async (
+        int sitterId,
+        AppDbContext db) =>
+{
+    if (!await db.PetSitters.AnyAsync(x =>
+        x.Id == sitterId &&
+        x.IsApproved &&
+        x.IsActive))
+        return Results.NotFound();
+
+    var now = DateTime.UtcNow;
+    var limit = now.AddDays(90);
+
+    var windows = await db.PetSitterAvailabilities
+        .AsNoTracking()
+        .Where(x =>
+            x.PetSitterId == sitterId &&
+            x.IsAvailable &&
+            x.EndAtUtc > now &&
+            x.StartAtUtc < limit)
+        .OrderBy(x => x.StartAtUtc)
+        .Take(500)
+        .ToListAsync();
+
+    var bookings = await db.PetSitterBookings
+        .AsNoTracking()
+        .Where(x =>
+            x.PetSitterId == sitterId &&
+            x.Status != "Cancelled" &&
+            x.Status != "Rejected" &&
+            x.EndAtUtc > now &&
+            x.StartAtUtc < limit)
+        .OrderBy(x => x.StartAtUtc)
+        .Select(x => new
+        {
+            x.StartAtUtc,
+            x.EndAtUtc
+        })
+        .ToListAsync();
+
+    var freeWindows = new List<(
+        int Id,
+        DateTime StartAtUtc,
+        DateTime EndAtUtc)>();
+
+    foreach (var window in windows)
+    {
+        var cursor = window.StartAtUtc > now
+            ? window.StartAtUtc
+            : now;
+
+        var end = window.EndAtUtc < limit
+            ? window.EndAtUtc
+            : limit;
+
+        foreach (var booking in bookings)
+        {
+            if (booking.EndAtUtc <= cursor)
+                continue;
+
+            if (booking.StartAtUtc >= end)
+                break;
+
+            if (booking.StartAtUtc > cursor)
+            {
+                var freeEnd = booking.StartAtUtc < end
+                    ? booking.StartAtUtc
+                    : end;
+
+                if ((freeEnd - cursor).TotalMinutes >= 15)
+                {
+                    freeWindows.Add((
+                        window.Id,
+                        cursor,
+                        freeEnd));
+                }
+            }
+
+            if (booking.EndAtUtc > cursor)
+                cursor = booking.EndAtUtc;
+
+            if (cursor >= end)
+                break;
+        }
+
+        if ((end - cursor).TotalMinutes >= 15)
+        {
+            freeWindows.Add((
+                window.Id,
+                cursor,
+                end));
+        }
+    }
+
+    var items = freeWindows
+        .OrderBy(x => x.StartAtUtc)
+        .ThenBy(x => x.Id)
+        .Take(500)
+        .Select(x => new
+        {
+            x.Id,
+            x.StartAtUtc,
+            x.EndAtUtc
+        })
+        .ToList();
+
+    return Results.Ok(items);
+});
+
+
+// MY PET SITTER AVAILABILITY
+app.MapGet("/pet-sitters/availability/mine", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var now = DateTime.UtcNow;
+
+    var items = await db.PetSitterAvailabilities
+        .AsNoTracking()
+        .Where(x =>
+            x.EndAtUtc > now &&
+            db.PetSitters.Any(s =>
+                s.Id == x.PetSitterId &&
+                s.OwnerUserId == userId.Value))
+        .OrderBy(x => x.StartAtUtc)
+        .Take(500)
+        .ToListAsync();
+
+    return Results.Ok(items);
+}).RequireAuthorization();
+
+// CREATE PET SITTER AVAILABILITY
+app.MapPost("/pet-sitters/availability", async (
+    LoyalAnimal.Shared.PetSitterAvailability input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var now = DateTime.UtcNow;
+    var start = input.StartAtUtc;
+    var end = input.EndAtUtc;
+
+    if (start.Kind != DateTimeKind.Utc ||
+        end.Kind != DateTimeKind.Utc ||
+        start <= now ||
+        end <= start ||
+        end > now.AddDays(90) ||
+        end - start < TimeSpan.FromMinutes(15) ||
+        end - start > TimeSpan.FromDays(7))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz UTC tarih veya saat araligi."
+        });
+    }
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var sitter = await db.PetSitters
+            .FirstOrDefaultAsync(x =>
+                x.OwnerUserId == userId.Value &&
+                x.IsApproved &&
+                x.IsActive);
+
+        if (sitter == null)
+            return Results.Forbid();
+
+        var overlaps =
+            await db.PetSitterAvailabilities.AnyAsync(x =>
+                x.PetSitterId == sitter.Id &&
+                x.StartAtUtc < end &&
+                x.EndAtUtc > start);
+
+        if (overlaps)
+            return Results.Conflict(new
+            {
+                message = "Takvim kayitlari cakisiyor."
+            });
+
+        var bookingOverlap =
+            await db.PetSitterBookings.AnyAsync(x =>
+                x.PetSitterId == sitter.Id &&
+                x.StartAtUtc < end &&
+                x.EndAtUtc > start &&
+                x.Status != "Cancelled" &&
+                x.Status != "Rejected");
+
+        if (bookingOverlap)
+            return Results.Conflict(new
+            {
+                message = "Bu aralikta rezervasyon bulunuyor."
+            });
+
+        var availability =
+            new LoyalAnimal.Shared.PetSitterAvailability
+            {
+                PetSitterId = sitter.Id,
+                StartAtUtc = start,
+                EndAtUtc = end,
+                IsAvailable = true
+            };
+
+        db.PetSitterAvailabilities.Add(availability);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Created(
+            "/pet-sitters/availability/mine",
+            availability);
+    }
+    catch (Npgsql.PostgresException ex)
+        when (ex.SqlState == "40001" ||
+              ex.SqlState == "40P01")
+    {
+        return Results.Conflict(new
+        {
+            message = "Takvim degisti. Tekrar deneyiniz."
+        });
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        when (
+            ex.InnerException is Npgsql.PostgresException pg
+                && (pg.SqlState == "23505" ||
+                    pg.SqlState == "40001" ||
+                    pg.SqlState == "40P01")
+            ||
+            ex.InnerException is Microsoft.Data.Sqlite.SqliteException sq
+                && (sq.SqliteErrorCode == 5 ||
+                    sq.SqliteErrorCode == 6 ||
+                    sq.SqliteExtendedErrorCode == 2067))
+    {
+        return Results.Conflict(new
+        {
+            message = "Takvim degisti. Tekrar deneyiniz."
+        });
+    }
+    catch (Microsoft.Data.Sqlite.SqliteException ex)
+        when (ex.SqliteErrorCode == 5 ||
+              ex.SqliteErrorCode == 6)
+    {
+        return Results.Conflict(new
+        {
+            message = "Takvim mesgul. Tekrar deneyiniz."
+        });
+    }
+}).RequireAuthorization();
+
+// DELETE PET SITTER AVAILABILITY
+app.MapDelete(
+    "/pet-sitters/availability/{availabilityId:int}",
+    async (
+        int availabilityId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var item = await db.PetSitterAvailabilities
+            .FirstOrDefaultAsync(x =>
+                x.Id == availabilityId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value));
+
+        if (item == null)
+            return Results.NotFound();
+
+        var hasBooking =
+            await db.PetSitterBookings.AnyAsync(x =>
+                x.PetSitterId == item.PetSitterId &&
+                x.StartAtUtc < item.EndAtUtc &&
+                x.EndAtUtc > item.StartAtUtc &&
+                x.Status != "Cancelled" &&
+                x.Status != "Rejected");
+
+        if (hasBooking)
+            return Results.Conflict(new
+            {
+                message = "Rezervasyon bulunan takvim silinemez."
+            });
+
+        db.PetSitterAvailabilities.Remove(item);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            availabilityId
+        });
+    }
+    catch (Npgsql.PostgresException ex)
+        when (ex.SqlState == "40001" ||
+              ex.SqlState == "40P01")
+    {
+        return Results.Conflict();
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        when (
+            ex.InnerException is Npgsql.PostgresException pg
+                && (pg.SqlState == "40001" ||
+                    pg.SqlState == "40P01")
+            ||
+            ex.InnerException is Microsoft.Data.Sqlite.SqliteException sq
+                && (sq.SqliteErrorCode == 5 ||
+                    sq.SqliteErrorCode == 6))
+    {
+        return Results.Conflict();
+    }
+    catch (Microsoft.Data.Sqlite.SqliteException ex)
+        when (ex.SqliteErrorCode == 5 ||
+              ex.SqliteErrorCode == 6)
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+
+// CREATE PET SITTER BOOKING
+app.MapPost("/pet-sitters/bookings", async (
+    LoyalAnimal.Shared.PetSitterBooking input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var now = DateTime.UtcNow;
+    var start = input.StartAtUtc;
+    var notes = input.Notes?.Trim() ?? "";
+
+    if (input.PetId <= 0 ||
+        input.PetSitterId <= 0 ||
+        input.ServiceId <= 0 ||
+        start.Kind != DateTimeKind.Utc ||
+        start <= now ||
+        start >= now.AddDays(90) ||
+        notes.Length > 2000)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz rezervasyon bilgileri."
+        });
+    }
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var pet = await db.Pets
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == input.PetId &&
+                x.OwnerUserId == userId.Value);
+
+        if (pet == null)
+            return Results.NotFound(new
+            {
+                message = "Evcil hayvan bulunamadi."
+            });
+
+        var sitter = await db.PetSitters
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == input.PetSitterId &&
+                x.IsApproved &&
+                x.IsActive);
+
+        if (sitter == null)
+            return Results.NotFound();
+
+        if (sitter.OwnerUserId == userId.Value)
+            return Results.BadRequest(new
+            {
+                message = "Kendinize rezervasyon yapamazsiniz."
+            });
+
+        var blocked = await db.UserBlocks.AnyAsync(x =>
+            (x.BlockerUserId == userId.Value &&
+             x.BlockedUserId == sitter.OwnerUserId) ||
+            (x.BlockerUserId == sitter.OwnerUserId &&
+             x.BlockedUserId == userId.Value));
+
+        if (blocked)
+            return Results.Forbid();
+
+        var service = await db.PetSitterServices
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == input.ServiceId &&
+                x.PetSitterId == sitter.Id &&
+                x.IsActive);
+
+        if (service == null)
+            return Results.NotFound();
+
+        if (service.DurationMinutes < 15 ||
+            service.DurationMinutes > 10080 ||
+            service.Price < 1m ||
+            service.Price > 1000000m ||
+            decimal.Round(service.Price, 2) != service.Price ||
+            service.Currency != "TRY")
+        {
+            return Results.Conflict(new
+            {
+                message = "Hizmet bilgileri gecersiz."
+            });
+        }
+
+        var end = start.AddMinutes(
+            service.DurationMinutes);
+
+        if (end > now.AddDays(90))
+            return Results.BadRequest();
+
+        var available =
+            await db.PetSitterAvailabilities.AnyAsync(x =>
+                x.PetSitterId == sitter.Id &&
+                x.IsAvailable &&
+                x.StartAtUtc <= start &&
+                x.EndAtUtc >= end);
+
+        if (!available)
+            return Results.Conflict(new
+            {
+                message = "Bakici bu saatlerde musait degil."
+            });
+
+        var sitterOverlap =
+            await db.PetSitterBookings.AnyAsync(x =>
+                x.PetSitterId == sitter.Id &&
+                x.StartAtUtc < end &&
+                x.EndAtUtc > start &&
+                x.Status != "Cancelled" &&
+                x.Status != "Rejected");
+
+        if (sitterOverlap)
+            return Results.Conflict(new
+            {
+                message = "Bu saatlerde rezervasyon bulunuyor."
+            });
+
+        var petOverlap =
+            await db.PetSitterBookings.AnyAsync(x =>
+                x.PetId == pet.Id &&
+                x.StartAtUtc < end &&
+                x.EndAtUtc > start &&
+                x.Status != "Cancelled" &&
+                x.Status != "Rejected");
+
+        if (petOverlap)
+            return Results.Conflict(new
+            {
+                message = "Hayvanin mevcut rezervasyonu bulunuyor."
+            });
+
+        var booking =
+            new LoyalAnimal.Shared.PetSitterBooking
+            {
+                PetSitterId = sitter.Id,
+                ServiceId = service.Id,
+                UserId = userId.Value,
+                PetId = pet.Id,
+                StartAtUtc = start,
+                EndAtUtc = end,
+                TotalPrice = service.Price,
+                Currency = service.Currency,
+                Notes = notes,
+                Status = "Pending",
+                PaymentStatus = "Unpaid",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+        db.PetSitterBookings.Add(booking);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Created(
+            $"/pet-sitters/bookings/{booking.Id}",
+            booking);
+    }
+    catch (Npgsql.PostgresException ex)
+        when (ex.SqlState == "40001" ||
+              ex.SqlState == "40P01")
+    {
+        return Results.Conflict(new
+        {
+            message = "Takvim degisti. Tekrar deneyiniz."
+        });
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        when (
+            ex.InnerException is Npgsql.PostgresException pg
+                && (pg.SqlState == "40001" ||
+                    pg.SqlState == "40P01" ||
+                    pg.SqlState == "23505")
+            ||
+            ex.InnerException is Microsoft.Data.Sqlite.SqliteException sq
+                && (sq.SqliteErrorCode == 5 ||
+                    sq.SqliteErrorCode == 6))
+    {
+        return Results.Conflict(new
+        {
+            message = "Rezervasyon cakismasi. Tekrar deneyiniz."
+        });
+    }
+    catch (Microsoft.Data.Sqlite.SqliteException ex)
+        when (ex.SqliteErrorCode == 5 ||
+              ex.SqliteErrorCode == 6)
+    {
+        return Results.Conflict(new
+        {
+            message = "Takvim mesgul. Tekrar deneyiniz."
+        });
+    }
+}).RequireAuthorization();
+
+// MY PET SITTER BOOKINGS
+app.MapGet("/pet-sitters/bookings/mine", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal,
+    int? page,
+    int? pageSize) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var currentPage = page ?? 1;
+    var size = pageSize ?? 20;
+
+    if (currentPage < 1 || currentPage > 10000 ||
+        size < 1 || size > 100)
+        return Results.BadRequest();
+
+    var query = db.PetSitterBookings
+        .AsNoTracking()
+        .Where(x => x.UserId == userId.Value);
+
+    var total = await query.CountAsync();
+
+    var items = await query
+        .OrderByDescending(x => x.CreatedAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Skip((currentPage - 1) * size)
+        .Take(size)
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        items,
+        total,
+        page = currentPage,
+        pageSize = size
+    });
+}).RequireAuthorization();
+
+// RECEIVED PET SITTER BOOKINGS
+app.MapGet("/pet-sitters/bookings/received", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal,
+    int? page,
+    int? pageSize) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var currentPage = page ?? 1;
+    var size = pageSize ?? 20;
+
+    if (currentPage < 1 || currentPage > 10000 ||
+        size < 1 || size > 100)
+        return Results.BadRequest();
+
+    var query = db.PetSitterBookings
+        .AsNoTracking()
+        .Where(x => db.PetSitters.Any(s =>
+            s.Id == x.PetSitterId &&
+            s.OwnerUserId == userId.Value));
+
+    var total = await query.CountAsync();
+
+    var items = await query
+        .OrderByDescending(x => x.CreatedAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Skip((currentPage - 1) * size)
+        .Take(size)
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        items,
+        total,
+        page = currentPage,
+        pageSize = size
+    });
+}).RequireAuthorization();
+
+// PET SITTER BOOKING DETAILS
+app.MapGet("/pet-sitters/bookings/{bookingId:int}", async (
+    int bookingId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var booking = await db.PetSitterBookings
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == bookingId &&
+            (x.UserId == userId.Value ||
+             db.PetSitters.Any(s =>
+                 s.Id == x.PetSitterId &&
+                 s.OwnerUserId == userId.Value)));
+
+    if (booking == null)
+        return Results.NotFound();
+
+    return Results.Ok(booking);
+}).RequireAuthorization();
+
+
+// PET SITTER BOOKING STATUS TRANSITION
+async Task<IResult> ChangePetSitterBookingStatusAsync(
+    int bookingId,
+    string action,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal)
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var booking = await db.PetSitterBookings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == bookingId);
+
+        if (booking == null)
+            return Results.NotFound();
+
+        var sitter = await db.PetSitters
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == booking.PetSitterId);
+
+        if (sitter == null)
+            return Results.NotFound();
+
+        var isCustomer =
+            booking.UserId == userId.Value;
+
+        var isSitter =
+            sitter.OwnerUserId == userId.Value;
+
+        if (!isCustomer && !isSitter)
+            return Results.NotFound();
+
+
+        // PAYTR BOOKING PAYMENT GUARD
+
+        if (await db.PaymentTransactions.AnyAsync(p =>
+            p.Purpose == "PetSitterBooking" &&
+            p.ReferenceId == booking.Id &&
+            !p.IsTestMode &&
+            p.Status != "Failed"))
+        {
+            return Results.Conflict(new
+            {
+                message = "Odeme islemi devam ediyor."
+            });
+        }
+
+        if (booking.PaymentStatus != "Unpaid")
+        {
+            return Results.Conflict(new
+            {
+                message = "Odeme islemi bulunan rezervasyon degistirilemez."
+            });
+        }
+
+        var now = DateTime.UtcNow;
+        string nextStatus;
+
+        switch (action)
+        {
+            case "approve":
+
+                if (!isSitter)
+                    return Results.Forbid();
+
+                if (!sitter.IsApproved ||
+                    !sitter.IsActive ||
+                    booking.Status != "Pending" ||
+                    booking.StartAtUtc <= now)
+                {
+                    return Results.Conflict(new
+                    {
+                        message = "Rezervasyon onaylanabilir durumda degil."
+                    });
+                }
+
+                var blocked = await db.UserBlocks
+                    .AnyAsync(x =>
+                        (x.BlockerUserId == booking.UserId &&
+                         x.BlockedUserId == sitter.OwnerUserId) ||
+                        (x.BlockerUserId == sitter.OwnerUserId &&
+                         x.BlockedUserId == booking.UserId));
+
+                if (blocked)
+                    return Results.Forbid();
+
+                var petExists = await db.Pets
+                    .AnyAsync(x =>
+                        x.Id == booking.PetId &&
+                        x.OwnerUserId == booking.UserId);
+
+                if (!petExists)
+                    return Results.Conflict();
+
+                var available =
+                    await db.PetSitterAvailabilities.AnyAsync(x =>
+                        x.PetSitterId == sitter.Id &&
+                        x.IsAvailable &&
+                        x.StartAtUtc <= booking.StartAtUtc &&
+                        x.EndAtUtc >= booking.EndAtUtc);
+
+                if (!available)
+                    return Results.Conflict();
+
+                var overlap =
+                    await db.PetSitterBookings.AnyAsync(x =>
+                        x.Id != booking.Id &&
+                        (x.PetSitterId == booking.PetSitterId ||
+                         x.PetId == booking.PetId) &&
+                        x.StartAtUtc < booking.EndAtUtc &&
+                        x.EndAtUtc > booking.StartAtUtc &&
+                        x.Status != "Cancelled" &&
+                        x.Status != "Rejected");
+
+                if (overlap)
+                    return Results.Conflict();
+
+                nextStatus = "Approved";
+                break;
+
+            case "reject":
+
+                if (!isSitter)
+                    return Results.Forbid();
+
+                if (booking.Status != "Pending")
+                    return Results.Conflict();
+
+                nextStatus = "Rejected";
+                break;
+
+            case "cancel":
+
+                if (booking.Status != "Pending" &&
+                    booking.Status != "Approved")
+                    return Results.Conflict();
+
+                if (booking.Status == "Approved" &&
+                    booking.StartAtUtc <= now)
+                {
+                    return Results.Conflict(new
+                    {
+                        message = "Baslamis rezervasyon iptal edilemez."
+                    });
+                }
+
+                nextStatus = "Cancelled";
+                break;
+
+            default:
+                return Results.BadRequest();
+        }
+
+        var previousStatus = booking.Status;
+
+        var updated = await db.PetSitterBookings
+            .Where(x =>
+                x.Id == bookingId &&
+                x.Status == previousStatus &&
+                x.PaymentStatus == "Unpaid")
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Status, nextStatus));
+
+        if (updated != 1)
+        {
+            return Results.Conflict(new
+            {
+                message = "Rezervasyon durumu degisti."
+            });
+        }
+
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            bookingId,
+            previousStatus,
+            status = nextStatus,
+            paymentStatus = "Unpaid"
+        });
+    }
+    catch (Npgsql.PostgresException ex)
+        when (ex.SqlState == "40001" ||
+              ex.SqlState == "40P01")
+    {
+        return Results.Conflict(new
+        {
+            message = "Rezervasyon degisti. Tekrar deneyiniz."
+        });
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        when (
+            ex.InnerException is Npgsql.PostgresException pg
+                && (pg.SqlState == "40001" ||
+                    pg.SqlState == "40P01")
+            ||
+            ex.InnerException is Microsoft.Data.Sqlite.SqliteException sq
+                && (sq.SqliteErrorCode == 5 ||
+                    sq.SqliteErrorCode == 6))
+    {
+        return Results.Conflict();
+    }
+    catch (Microsoft.Data.Sqlite.SqliteException ex)
+        when (ex.SqliteErrorCode == 5 ||
+              ex.SqliteErrorCode == 6)
+    {
+        return Results.Conflict();
+    }
+}
+
+// APPROVE PET SITTER BOOKING
+app.MapPost(
+    "/pet-sitters/bookings/{bookingId:int}/approve",
+    async (
+        int bookingId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    return await ChangePetSitterBookingStatusAsync(
+        bookingId, "approve", db, principal);
+}).RequireAuthorization();
+
+// REJECT PET SITTER BOOKING
+app.MapPost(
+    "/pet-sitters/bookings/{bookingId:int}/reject",
+    async (
+        int bookingId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    return await ChangePetSitterBookingStatusAsync(
+        bookingId, "reject", db, principal);
+}).RequireAuthorization();
+
+// CANCEL PET SITTER BOOKING
+app.MapPost(
+    "/pet-sitters/bookings/{bookingId:int}/cancel",
+    async (
+        int bookingId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    return await ChangePetSitterBookingStatusAsync(
+        bookingId, "cancel", db, principal);
+}).RequireAuthorization();
+
+
+// PET WALK DATABASE CONFLICT CONTROL
+bool IsPetWalkDatabaseConflict(Exception ex)
+{
+    var cause = ex is
+        Microsoft.EntityFrameworkCore.DbUpdateException
+        ? ex.InnerException
+        : ex;
+
+    return
+        cause is Npgsql.PostgresException pg &&
+        (pg.SqlState == "40001" ||
+         pg.SqlState == "40P01" ||
+         pg.SqlState == "23505")
+        ||
+        cause is Microsoft.Data.Sqlite.SqliteException sq &&
+        (sq.SqliteErrorCode == 5 ||
+         sq.SqliteErrorCode == 6 ||
+         sq.SqliteExtendedErrorCode == 2067);
+}
+
+// START PET WALK
+app.MapPost("/pet-walks/{bookingId:int}/start", async (
+    int bookingId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var booking = await db.PetSitterBookings
+            .FirstOrDefaultAsync(x =>
+                x.Id == bookingId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value &&
+                    s.IsApproved &&
+                    s.IsActive));
+
+        if (booking == null)
+            return Results.NotFound();
+
+        if (booking.Status != "Approved")
+            return Results.Conflict(new
+            {
+                message = "Rezervasyon onaylanmis olmali."
+            });
+
+        if (booking.PaymentStatus != "Paid")
+            return Results.Conflict(new
+            {
+                message = "Dogrulanmis odeme gerekli."
+            });
+
+        var now = DateTime.UtcNow;
+
+        if (now < booking.StartAtUtc ||
+            now >= booking.EndAtUtc)
+        {
+            return Results.Conflict(new
+            {
+                message = "Yuruyus rezervasyon saatinde baslatilabilir."
+            });
+        }
+
+        var isWalkingService =
+            await db.PetSitterServices.AnyAsync(x =>
+                x.Id == booking.ServiceId &&
+                x.PetSitterId == booking.PetSitterId &&
+                x.ServiceType == "DogWalking");
+
+        if (!isWalkingService)
+            return Results.BadRequest();
+
+        var petExists = await db.Pets.AnyAsync(x =>
+            x.Id == booking.PetId &&
+            x.OwnerUserId == booking.UserId);
+
+        if (!petExists)
+            return Results.Conflict();
+
+        var blocked = await db.UserBlocks.AnyAsync(x =>
+            (x.BlockerUserId == userId.Value &&
+             x.BlockedUserId == booking.UserId) ||
+            (x.BlockerUserId == booking.UserId &&
+             x.BlockedUserId == userId.Value));
+
+        if (blocked)
+            return Results.Forbid();
+
+        var existing = await db.PetWalkSessions
+            .AnyAsync(x => x.BookingId == bookingId);
+
+        if (existing)
+            return Results.Conflict(new
+            {
+                message = "Yuruyus oturumu zaten mevcut."
+            });
+
+
+        var activeBooking =
+            await db.PetSitterBookings.AnyAsync(x =>
+                x.Id != bookingId &&
+                x.Status == "InProgress" &&
+                (x.PetSitterId == booking.PetSitterId ||
+                 x.PetId == booking.PetId));
+
+        if (activeBooking)
+            return Results.Conflict(new
+            {
+                message = "Devam eden bakim rezervasyonu bulunuyor."
+            });
+
+        var activeWalk = await db.PetWalkSessions
+            .AnyAsync(x =>
+                (x.PetSitterId == booking.PetSitterId ||
+                 x.PetId == booking.PetId) &&
+                x.Status == "InProgress");
+
+        if (activeWalk)
+            return Results.Conflict(new
+            {
+                message = "Aktif yuruyus oturumu bulunuyor."
+            });
+
+        var session = new LoyalAnimal.Shared.PetWalkSession
+        {
+            BookingId = booking.Id,
+            PetSitterId = booking.PetSitterId,
+            PetId = booking.PetId,
+            StartedAtUtc = now,
+            EndedAtUtc = null,
+            DistanceMeters = 0,
+            Status = "InProgress",
+            CreatedAtUtc = now
+        };
+
+        booking.Status = "InProgress";
+
+        db.PetWalkSessions.Add(session);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(session);
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict(new
+        {
+            message = "Yuruyus durumu degisti. Tekrar deneyiniz."
+        });
+    }
+}).RequireAuthorization();
+
+// FINISH PET WALK
+app.MapPost("/pet-walks/{walkId:int}/finish", async (
+    int walkId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var session = await db.PetWalkSessions
+            .FirstOrDefaultAsync(x =>
+                x.Id == walkId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value));
+
+        if (session == null)
+            return Results.NotFound();
+
+        if (session.Status != "InProgress" ||
+            !session.StartedAtUtc.HasValue ||
+            session.EndedAtUtc.HasValue)
+            return Results.Conflict();
+
+        var booking = await db.PetSitterBookings
+            .FirstOrDefaultAsync(x =>
+                x.Id == session.BookingId &&
+                x.PetSitterId == session.PetSitterId &&
+                x.PetId == session.PetId);
+
+        if (booking == null ||
+            booking.Status != "InProgress")
+            return Results.Conflict();
+
+        var now = DateTime.UtcNow;
+
+        if (now < session.StartedAtUtc.Value)
+            return Results.Conflict();
+
+        session.EndedAtUtc = now;
+        session.Status = "Completed";
+
+        booking.Status = "Completed";
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            walkId,
+            session.Status,
+            session.StartedAtUtc,
+            session.EndedAtUtc,
+            session.DistanceMeters,
+            durationSeconds =
+                (now - session.StartedAtUtc.Value)
+                    .TotalSeconds
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+// PET WALK SESSION DETAILS
+app.MapGet("/pet-walks/{walkId:int}", async (
+    int walkId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var session = await db.PetWalkSessions
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == walkId &&
+            db.PetSitterBookings.Any(b =>
+                b.Id == x.BookingId &&
+                (b.UserId == userId.Value ||
+                 db.PetSitters.Any(s =>
+                     s.Id == b.PetSitterId &&
+                     s.OwnerUserId == userId.Value))));
+
+    if (session == null)
+        return Results.NotFound();
+
+    return Results.Ok(session);
+}).RequireAuthorization();
+
+// PET WALK SESSION BY BOOKING
+app.MapGet("/pet-walks/booking/{bookingId:int}", async (
+    int bookingId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var session = await db.PetWalkSessions
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.BookingId == bookingId &&
+            db.PetSitterBookings.Any(b =>
+                b.Id == bookingId &&
+                (b.UserId == userId.Value ||
+                 db.PetSitters.Any(s =>
+                     s.Id == b.PetSitterId &&
+                     s.OwnerUserId == userId.Value))));
+
+    if (session == null)
+        return Results.NotFound();
+
+    return Results.Ok(session);
+}).RequireAuthorization();
+
+
+// PET WALK DISTANCE CALCULATION
+double CalculatePetWalkDistance(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2)
+{
+    const double radius = 6371000;
+
+    double Rad(double value)
+        => value * Math.PI / 180.0;
+
+    var dLat = Rad(lat2 - lat1);
+    var dLon = Rad(lon2 - lon1);
+
+    var a =
+        Math.Pow(Math.Sin(dLat / 2), 2) +
+        Math.Cos(Rad(lat1)) *
+        Math.Cos(Rad(lat2)) *
+        Math.Pow(Math.Sin(dLon / 2), 2);
+
+    a = Math.Clamp(a, 0.0, 1.0);
+
+    return radius * 2 *
+        Math.Atan2(
+            Math.Sqrt(a),
+            Math.Sqrt(1 - a));
+}
+
+// RECORD PET WALK GPS LOCATION
+app.MapPost("/pet-walks/{walkId:int}/locations", async (
+    int walkId,
+    LoyalAnimal.Shared.PetWalkLocation input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (!double.IsFinite(input.Latitude) ||
+        !double.IsFinite(input.Longitude) ||
+        input.Latitude < -90 ||
+        input.Latitude > 90 ||
+        input.Longitude < -180 ||
+        input.Longitude > 180 ||
+        !input.AccuracyMeters.HasValue ||
+        !double.IsFinite(input.AccuracyMeters.Value) ||
+        input.AccuracyMeters.Value <= 0 ||
+        input.AccuracyMeters.Value > 50 ||
+        input.RecordedAtUtc.Kind != DateTimeKind.Utc)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz GPS bilgileri."
+        });
+    }
+
+    var now = DateTime.UtcNow;
+
+    if (input.RecordedAtUtc > now ||
+        input.RecordedAtUtc < now.AddMinutes(-2))
+        return Results.BadRequest(new
+        {
+            message = "GPS zaman bilgisi gecersiz."
+        });
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var session = await db.PetWalkSessions
+            .FirstOrDefaultAsync(x =>
+                x.Id == walkId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value &&
+                    s.IsApproved &&
+                    s.IsActive));
+
+        if (session == null)
+            return Results.NotFound();
+
+        if (session.Status != "InProgress" ||
+            !session.StartedAtUtc.HasValue ||
+            session.EndedAtUtc.HasValue)
+            return Results.Conflict();
+
+        if (input.RecordedAtUtc <
+            session.StartedAtUtc.Value)
+            return Results.BadRequest();
+
+        var booking = await db.PetSitterBookings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == session.BookingId &&
+                x.PetSitterId == session.PetSitterId &&
+                x.PetId == session.PetId &&
+                x.Status == "InProgress" &&
+                x.PaymentStatus == "Paid");
+
+        if (booking == null)
+            return Results.Conflict();
+
+        if (now >= booking.EndAtUtc)
+            return Results.Conflict(new
+            {
+                message = "Konum kayit suresi sona erdi."
+            });
+
+        var blocked = await db.UserBlocks.AnyAsync(x =>
+            (x.BlockerUserId == userId.Value &&
+             x.BlockedUserId == booking.UserId) ||
+            (x.BlockerUserId == booking.UserId &&
+             x.BlockedUserId == userId.Value));
+
+        if (blocked)
+            return Results.Forbid();
+
+        var previous = await db.PetWalkLocations
+            .AsNoTracking()
+            .Where(x => x.WalkSessionId == walkId)
+            .OrderByDescending(x => x.RecordedAtUtc)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync();
+
+        double distance = 0;
+        double? speed = null;
+
+        if (previous != null)
+        {
+            var seconds =
+                (input.RecordedAtUtc -
+                 previous.RecordedAtUtc).TotalSeconds;
+
+            if (seconds < 5 ||
+                (now - previous.ReceivedAtUtc)
+                    .TotalSeconds < 5)
+            {
+                return Results.Conflict(new
+                {
+                    message = "GPS kayitlari cok sik gonderiliyor."
+                });
+            }
+
+            distance = CalculatePetWalkDistance(
+                previous.Latitude,
+                previous.Longitude,
+                input.Latitude,
+                input.Longitude);
+
+            speed = distance / seconds;
+
+            if (speed > 12)
+            {
+                return Results.BadRequest(new
+                {
+                    message = "Olagandisi GPS hareketi."
+                });
+            }
+
+            var noiseThreshold = Math.Max(
+                5.0,
+                Math.Max(
+                    previous.AccuracyMeters ?? 0,
+                    input.AccuracyMeters.Value));
+
+            if (distance < noiseThreshold)
+                distance = 0;
+        }
+
+        var location =
+            new LoyalAnimal.Shared.PetWalkLocation
+            {
+                WalkSessionId = session.Id,
+                Latitude = input.Latitude,
+                Longitude = input.Longitude,
+                AccuracyMeters = input.AccuracyMeters,
+                SpeedMetersPerSecond = speed,
+                RecordedAtUtc = input.RecordedAtUtc,
+                ReceivedAtUtc = now
+            };
+
+        db.PetWalkLocations.Add(location);
+
+        session.DistanceMeters += distance;
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            location.Id,
+            walkId,
+            addedDistanceMeters = distance,
+            totalDistanceMeters = session.DistanceMeters,
+            location.RecordedAtUtc
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict(new
+        {
+            message = "GPS kaydi degisti. Tekrar deneyiniz."
+        });
+    }
+}).RequireAuthorization();
+
+// PET WALK GPS ROUTE
+app.MapGet("/pet-walks/{walkId:int}/locations", async (
+    int walkId,
+    int? afterId,
+    int? limit,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var size = limit ?? 500;
+    var cursor = afterId ?? 0;
+
+    if (size < 1 || size > 1000 || cursor < 0)
+        return Results.BadRequest();
+
+    var session = await db.PetWalkSessions
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x => x.Id == walkId);
+
+    if (session == null)
+        return Results.NotFound();
+
+    var booking = await db.PetSitterBookings
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == session.BookingId);
+
+    if (booking == null)
+        return Results.NotFound();
+
+    var sitter = await db.PetSitters
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == session.PetSitterId);
+
+    if (sitter == null)
+        return Results.NotFound();
+
+    if (booking.UserId != userId.Value &&
+        sitter.OwnerUserId != userId.Value)
+        return Results.NotFound();
+
+    var blocked = await db.UserBlocks.AnyAsync(x =>
+        (x.BlockerUserId == booking.UserId &&
+         x.BlockedUserId == sitter.OwnerUserId) ||
+        (x.BlockerUserId == sitter.OwnerUserId &&
+         x.BlockedUserId == booking.UserId));
+
+    if (blocked)
+        return Results.Forbid();
+
+    var items = await db.PetWalkLocations
+        .AsNoTracking()
+        .Where(x =>
+            x.WalkSessionId == walkId &&
+            x.Id > cursor)
+        .OrderBy(x => x.Id)
+        .Take(size + 1)
+        .Select(x => new
+        {
+            x.Id,
+            x.Latitude,
+            x.Longitude,
+            x.AccuracyMeters,
+            x.SpeedMetersPerSecond,
+            x.RecordedAtUtc
+        })
+        .ToListAsync();
+
+    var hasMore = items.Count > size;
+
+    if (hasMore)
+        items.RemoveAt(items.Count - 1);
+
+    return Results.Ok(new
+    {
+        walkId,
+        session.Status,
+        session.DistanceMeters,
+        items,
+        hasMore,
+        nextAfterId = items.Count == 0
+            ? cursor
+            : items[items.Count - 1].Id
+    });
+}).RequireAuthorization();
+
+
+// CREATE PET WALK EVENT
+app.MapPost("/pet-walks/{walkId:int}/events", async (
+    int walkId,
+    LoyalAnimal.Shared.PetWalkEvent input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var eventType = input.EventType?.Trim() ?? "";
+    var notes = input.Notes?.Trim() ?? "";
+
+    var allowedTypes = new[]
+    {
+        "Food",
+        "Water",
+        "Urination",
+        "Defecation",
+        "Rest",
+        "Play",
+        "Medication",
+        "Other"
+    };
+
+    if (!allowedTypes.Contains(eventType) ||
+        notes.Length > 2000)
+        return Results.BadRequest();
+
+    if (input.Latitude.HasValue !=
+        input.Longitude.HasValue)
+        return Results.BadRequest();
+
+    if (input.Latitude.HasValue &&
+        (!double.IsFinite(input.Latitude.Value) ||
+         !double.IsFinite(input.Longitude!.Value) ||
+         input.Latitude.Value < -90 ||
+         input.Latitude.Value > 90 ||
+         input.Longitude.Value < -180 ||
+         input.Longitude.Value > 180))
+        return Results.BadRequest();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var session = await db.PetWalkSessions
+            .FirstOrDefaultAsync(x =>
+                x.Id == walkId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value &&
+                    s.IsApproved &&
+                    s.IsActive));
+
+        if (session == null)
+            return Results.NotFound();
+
+        if (session.Status != "InProgress" ||
+            !session.StartedAtUtc.HasValue ||
+            session.EndedAtUtc.HasValue)
+            return Results.Conflict();
+
+        var booking = await db.PetSitterBookings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == session.BookingId &&
+                x.PetSitterId == session.PetSitterId &&
+                x.PetId == session.PetId &&
+                x.Status == "InProgress" &&
+                x.PaymentStatus == "Paid");
+
+        if (booking == null)
+            return Results.Conflict();
+
+        var now = DateTime.UtcNow;
+
+        if (now >= booking.EndAtUtc)
+            return Results.Conflict();
+
+        var blocked = await db.UserBlocks.AnyAsync(x =>
+            (x.BlockerUserId == userId.Value &&
+             x.BlockedUserId == booking.UserId) ||
+            (x.BlockerUserId == booking.UserId &&
+             x.BlockedUserId == userId.Value));
+
+        if (blocked)
+            return Results.Forbid();
+
+        var cutoff = now.AddSeconds(-5);
+
+        var recent = await db.PetWalkEvents.AnyAsync(x =>
+            x.WalkSessionId == walkId &&
+            x.CreatedAtUtc > cutoff);
+
+        if (recent)
+            return Results.Conflict(new
+            {
+                message = "Etkinlikler cok sik gonderiliyor."
+            });
+
+        var item = new LoyalAnimal.Shared.PetWalkEvent
+        {
+            WalkSessionId = session.Id,
+            EventType = eventType,
+            Notes = notes,
+            Latitude = input.Latitude,
+            Longitude = input.Longitude,
+            CreatedAtUtc = now
+        };
+
+        db.PetWalkEvents.Add(item);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(item);
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+// LIST PET WALK EVENTS
+app.MapGet("/pet-walks/{walkId:int}/events", async (
+    int walkId,
+    int? afterId,
+    int? limit,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var cursor = afterId ?? 0;
+    var size = limit ?? 100;
+
+    if (cursor < 0 || size < 1 || size > 500)
+        return Results.BadRequest();
+
+    var session = await db.PetWalkSessions
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x => x.Id == walkId);
+
+    if (session == null)
+        return Results.NotFound();
+
+    var booking = await db.PetSitterBookings
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == session.BookingId);
+
+    var sitter = await db.PetSitters
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == session.PetSitterId);
+
+    if (booking == null || sitter == null)
+        return Results.NotFound();
+
+    if (booking.UserId != userId.Value &&
+        sitter.OwnerUserId != userId.Value)
+        return Results.NotFound();
+
+    var blocked = await db.UserBlocks.AnyAsync(x =>
+        (x.BlockerUserId == booking.UserId &&
+         x.BlockedUserId == sitter.OwnerUserId) ||
+        (x.BlockerUserId == sitter.OwnerUserId &&
+         x.BlockedUserId == booking.UserId));
+
+    if (blocked)
+        return Results.Forbid();
+
+    var items = await db.PetWalkEvents
+        .AsNoTracking()
+        .Where(x =>
+            x.WalkSessionId == walkId &&
+            x.Id > cursor)
+        .OrderBy(x => x.Id)
+        .Take(size + 1)
+        .ToListAsync();
+
+    var hasMore = items.Count > size;
+
+    if (hasMore)
+        items.RemoveAt(items.Count - 1);
+
+    return Results.Ok(new
+    {
+        walkId,
+        items,
+        hasMore,
+        nextAfterId = items.Count == 0
+            ? cursor
+            : items[items.Count - 1].Id
+    });
+}).RequireAuthorization();
+
+
+// UPLOAD PRIVATE PET WALK PHOTO
+app.MapPost("/pet-walks/{walkId:int}/photos", async (
+    int walkId,
+    HttpRequest request,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    const long maxBytes = 5 * 1024 * 1024;
+
+    if (!request.HasFormContentType ||
+        !request.ContentLength.HasValue ||
+        request.ContentLength.Value > maxBytes + 65536)
+        return Results.BadRequest();
+
+    var form = await request.ReadFormAsync();
+    var file = form.Files.GetFile("file");
+    var description = form["description"].ToString().Trim();
+
+    if (form.Files.Count != 1 ||
+        file == null ||
+        file.Length < 12 ||
+        file.Length > maxBytes ||
+        description.Length > 1000)
+        return Results.BadRequest();
+
+    using var stream = new MemoryStream();
+
+    await file.CopyToAsync(stream);
+
+    if (stream.Length > maxBytes)
+        return Results.BadRequest();
+
+    var bytes = stream.ToArray();
+
+    var jpeg =
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF;
+
+    var png = bytes.Take(8).SequenceEqual(
+        new byte[]
+        {
+            137, 80, 78, 71, 13, 10, 26, 10
+        });
+
+    var webp =
+        bytes[0] == 82 &&
+        bytes[1] == 73 &&
+        bytes[2] == 70 &&
+        bytes[3] == 70 &&
+        bytes[8] == 87 &&
+        bytes[9] == 69 &&
+        bytes[10] == 66 &&
+        bytes[11] == 80;
+
+    if (!jpeg && !png && !webp)
+        return Results.BadRequest(new
+        {
+            message = "Yalnizca JPEG, PNG veya WebP kabul edilir."
+        });
+
+    var extension = jpeg ? "jpg" : png ? "png" : "webp";
+
+    stream.Position = 0;
+
+    var cloudName = Environment
+        .GetEnvironmentVariable("CLOUDINARY_CLOUD_NAME")?.Trim();
+
+    var apiKey = Environment
+        .GetEnvironmentVariable("CLOUDINARY_API_KEY")?.Trim();
+
+    var apiSecret = Environment
+        .GetEnvironmentVariable("CLOUDINARY_API_SECRET")?.Trim();
+
+    if (string.IsNullOrWhiteSpace(cloudName) ||
+        string.IsNullOrWhiteSpace(apiKey) ||
+        string.IsNullOrWhiteSpace(apiSecret))
+        return Results.StatusCode(503);
+
+    var cloudinary =
+        new Cloudinary(new Account(
+            cloudName, apiKey, apiSecret));
+
+    string? cleanupPrefix = null;
+    var committed = false;
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var session = await db.PetWalkSessions
+            .FirstOrDefaultAsync(x =>
+                x.Id == walkId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value &&
+                    s.IsApproved &&
+                    s.IsActive));
+
+        if (session == null)
+            return Results.NotFound();
+
+        if (session.Status != "InProgress" ||
+            !session.StartedAtUtc.HasValue ||
+            session.EndedAtUtc.HasValue)
+            return Results.Conflict();
+
+        var booking = await db.PetSitterBookings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == session.BookingId &&
+                x.PetSitterId == session.PetSitterId &&
+                x.PetId == session.PetId &&
+                x.Status == "InProgress" &&
+                x.PaymentStatus == "Paid");
+
+        if (booking == null ||
+            DateTime.UtcNow >= booking.EndAtUtc)
+            return Results.Conflict();
+
+        var blocked = await db.UserBlocks.AnyAsync(x =>
+            (x.BlockerUserId == userId.Value &&
+             x.BlockedUserId == booking.UserId) ||
+            (x.BlockerUserId == booking.UserId &&
+             x.BlockedUserId == userId.Value));
+
+        if (blocked)
+            return Results.Forbid();
+
+        var count = await db.PetWalkPhotos
+            .CountAsync(x => x.WalkSessionId == walkId);
+
+        if (count >= 20)
+            return Results.Conflict(new
+            {
+                message = "Fotograf sinirina ulasildi."
+            });
+
+        var photo = new LoyalAnimal.Shared.PetWalkPhoto
+        {
+            WalkSessionId = walkId,
+            UploadedByUserId = userId.Value,
+            Description = description,
+            PhotoUrl = "",
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        db.PetWalkPhotos.Add(photo);
+
+        await db.SaveChangesAsync();
+
+        var publicId =
+            $"photo_{photo.Id}_{Guid.NewGuid():N}";
+
+        cleanupPrefix =
+            $"loyalanimal/pet-walks/{publicId}";
+
+        var uploadParams = new ImageUploadParams
+        {
+            File = new FileDescription(
+                $"photo.{extension}", stream),
+            Folder = "loyalanimal/pet-walks",
+            PublicId = publicId,
+            Type = "authenticated",
+            Overwrite = false
+        };
+
+        var uploadResult =
+            await cloudinary.UploadAsync(uploadParams);
+
+        if (uploadResult == null ||
+            uploadResult.Error != null ||
+            string.IsNullOrWhiteSpace(uploadResult.PublicId))
+            return Results.StatusCode(502);
+
+        if (uploadResult.PublicId != cleanupPrefix)
+            return Results.StatusCode(502);
+
+        if (DateTime.UtcNow >= booking.EndAtUtc)
+            return Results.Conflict();
+
+        // Store the private asset identifier, not a public URL.
+        photo.PhotoUrl = uploadResult.PublicId;
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        committed = true;
+
+        return Results.Ok(new
+        {
+            success = true,
+            photo.Id,
+            photo.WalkSessionId,
+            photo.Description,
+            photo.CreatedAtUtc
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+    finally
+    {
+        if (!committed && cleanupPrefix != null)
+        {
+            try
+            {
+                db.ChangeTracker.Clear();
+
+                var saved = await db.PetWalkPhotos
+                    .AsNoTracking()
+                    .AnyAsync(x => x.PhotoUrl == cleanupPrefix);
+
+                if (!saved)
+                {
+                    db.CloudinaryDeletionJobs.Add(
+                        new LoyalAnimal.Server.Models.CloudinaryDeletionJob
+                        {
+                            PublicIdPrefix = cleanupPrefix,
+                            CreatedAtUtc = DateTime.UtcNow,
+                            NextAttemptAtUtc = DateTime.UtcNow
+                        });
+
+                    await db.SaveChangesAsync();
+                }
+            }
+            catch (Exception cleanupError)
+            {
+                app.Logger.LogError(
+                    cleanupError,
+                    "Private walk photo cleanup failed: {Asset}",
+                    cleanupPrefix);
+            }
+        }
+    }
+}).DisableAntiforgery().RequireAuthorization();
+
+
+// LIST PRIVATE PET WALK PHOTOS
+app.MapGet("/pet-walks/{walkId:int}/photos", async (
+    int walkId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var access = await (
+        from walk in db.PetWalkSessions.AsNoTracking()
+        join booking in db.PetSitterBookings.AsNoTracking()
+            on walk.BookingId equals booking.Id
+        join sitter in db.PetSitters.AsNoTracking()
+            on walk.PetSitterId equals sitter.Id
+        where walk.Id == walkId &&
+              booking.PetSitterId == sitter.Id &&
+              booking.PetId == walk.PetId &&
+              (booking.UserId == userId.Value ||
+               sitter.OwnerUserId == userId.Value)
+        select new
+        {
+            CustomerId = booking.UserId,
+            SitterUserId = sitter.OwnerUserId
+        }
+    ).FirstOrDefaultAsync();
+
+    if (access == null)
+        return Results.NotFound();
+
+    var blocked = await db.UserBlocks.AnyAsync(x =>
+        (x.BlockerUserId == access.CustomerId &&
+         x.BlockedUserId == access.SitterUserId) ||
+        (x.BlockerUserId == access.SitterUserId &&
+         x.BlockedUserId == access.CustomerId));
+
+    if (blocked)
+        return Results.Forbid();
+
+    var photos = await db.PetWalkPhotos
+        .AsNoTracking()
+        .Where(x =>
+            x.WalkSessionId == walkId &&
+            x.PhotoUrl != "")
+        .OrderByDescending(x => x.CreatedAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Take(20)
+        .Select(x => new
+        {
+            x.Id,
+            x.WalkSessionId,
+            x.UploadedByUserId,
+            x.Description,
+            x.CreatedAtUtc
+        })
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        walkId,
+        items = photos
+    });
+}).RequireAuthorization();
+
+
+// DELETE PRIVATE PET WALK PHOTO
+app.MapDelete(
+    "/pet-walks/{walkId:int}/photos/{photoId:int}",
+    async (
+        int walkId,
+        int photoId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var photo = await db.PetWalkPhotos
+            .FirstOrDefaultAsync(x =>
+                x.Id == photoId &&
+                x.WalkSessionId == walkId &&
+                x.UploadedByUserId == userId.Value &&
+                db.PetWalkSessions.Any(w =>
+                    w.Id == walkId &&
+                    db.PetSitters.Any(s =>
+                        s.Id == w.PetSitterId &&
+                        s.OwnerUserId == userId.Value)));
+
+        if (photo == null)
+            return Results.NotFound();
+
+        var expectedPrefix =
+            $"loyalanimal/pet-walks/photo_{photo.Id}_";
+
+        if (!string.IsNullOrWhiteSpace(photo.PhotoUrl))
+        {
+            if (!photo.PhotoUrl.StartsWith(
+                    expectedPrefix,
+                    StringComparison.Ordinal))
+                return Results.Conflict();
+
+            var suffix =
+                photo.PhotoUrl.Substring(expectedPrefix.Length);
+
+            if (!Guid.TryParseExact(suffix, "N", out _))
+                return Results.Conflict();
+
+            db.CloudinaryDeletionJobs.Add(
+                new LoyalAnimal.Server.Models.CloudinaryDeletionJob
+                {
+                    PublicIdPrefix = photo.PhotoUrl,
+                    CreatedAtUtc = DateTime.UtcNow,
+                    NextAttemptAtUtc = DateTime.UtcNow
+                });
+        }
+
+        db.PetWalkPhotos.Remove(photo);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            photoId
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+
+// READ PRIVATE PET WALK PHOTO CONTENT
+app.MapGet(
+    "/pet-walks/{walkId:int}/photos/{photoId:int}/content",
+    async (
+        int walkId,
+        int photoId,
+        AppDbContext db,
+        HttpContext context,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    context.Response.Headers["Cache-Control"] =
+        "private, no-store, max-age=0";
+
+    context.Response.Headers["Pragma"] = "no-cache";
+
+    context.Response.Headers["X-Content-Type-Options"] =
+        "nosniff";
+
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var access = await (
+        from photo in db.PetWalkPhotos.AsNoTracking()
+        join walk in db.PetWalkSessions.AsNoTracking()
+            on photo.WalkSessionId equals walk.Id
+        join booking in db.PetSitterBookings.AsNoTracking()
+            on walk.BookingId equals booking.Id
+        join sitter in db.PetSitters.AsNoTracking()
+            on walk.PetSitterId equals sitter.Id
+        where photo.Id == photoId &&
+              walk.Id == walkId &&
+              booking.PetSitterId == sitter.Id &&
+              booking.PetId == walk.PetId &&
+              (booking.UserId == userId.Value ||
+               sitter.OwnerUserId == userId.Value)
+        select new
+        {
+            photo.PhotoUrl,
+            CustomerId = booking.UserId,
+            SitterUserId = sitter.OwnerUserId
+        }
+    ).FirstOrDefaultAsync();
+
+    if (access == null ||
+        string.IsNullOrWhiteSpace(access.PhotoUrl))
+        return Results.NotFound();
+
+    var blocked = await db.UserBlocks.AnyAsync(x =>
+        (x.BlockerUserId == access.CustomerId &&
+         x.BlockedUserId == access.SitterUserId) ||
+        (x.BlockerUserId == access.SitterUserId &&
+         x.BlockedUserId == access.CustomerId));
+
+    if (blocked)
+        return Results.Forbid();
+
+    var prefix =
+        $"loyalanimal/pet-walks/photo_{photoId}_";
+
+    if (!access.PhotoUrl.StartsWith(
+            prefix, StringComparison.Ordinal))
+        return Results.NotFound();
+
+    if (!Guid.TryParseExact(
+            access.PhotoUrl.Substring(prefix.Length),
+            "N", out _))
+        return Results.NotFound();
+
+    var cloudName = Environment
+        .GetEnvironmentVariable("CLOUDINARY_CLOUD_NAME")?.Trim();
+
+    var apiKey = Environment
+        .GetEnvironmentVariable("CLOUDINARY_API_KEY")?.Trim();
+
+    var apiSecret = Environment
+        .GetEnvironmentVariable("CLOUDINARY_API_SECRET")?.Trim();
+
+    if (string.IsNullOrWhiteSpace(cloudName) ||
+        string.IsNullOrWhiteSpace(apiKey) ||
+        string.IsNullOrWhiteSpace(apiSecret))
+        return Results.StatusCode(503);
+
+    var cloudinary =
+        new Cloudinary(new Account(
+            cloudName, apiKey, apiSecret));
+
+    var transformation = new Transformation()
+        .Width(1600)
+        .Height(1600)
+        .Crop("limit")
+        .FetchFormat("jpg");
+
+    var signedUrl = cloudinary.Api.UrlImgUp
+        .Type("authenticated")
+        .Secure(true)
+        .Signed(true)
+        .Transform(transformation)
+        .BuildUrl(access.PhotoUrl + ".jpg");
+
+    if (!Uri.TryCreate(
+            signedUrl, UriKind.Absolute, out var uri) ||
+        uri.Scheme != Uri.UriSchemeHttps ||
+        !string.Equals(
+            uri.Host,
+            "res.cloudinary.com",
+            StringComparison.OrdinalIgnoreCase) ||
+        !uri.IsDefaultPort ||
+        !string.IsNullOrEmpty(uri.UserInfo))
+        return Results.StatusCode(502);
+
+    const int maxBytes = 5 * 1024 * 1024;
+
+    using var timeout =
+        CancellationTokenSource.CreateLinkedTokenSource(
+            context.RequestAborted);
+
+    timeout.CancelAfter(TimeSpan.FromSeconds(20));
+
+    using var handler = new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    };
+
+    using var client = new HttpClient(handler);
+
+    try
+    {
+        using var response = await client.GetAsync(
+            uri,
+            HttpCompletionOption.ResponseHeadersRead,
+            timeout.Token);
+
+        if (!response.IsSuccessStatusCode)
+            return Results.StatusCode(502);
+
+        var contentType =
+            response.Content.Headers.ContentType?.MediaType;
+
+        if (!string.Equals(
+                contentType,
+                "image/jpeg",
+                StringComparison.OrdinalIgnoreCase))
+            return Results.StatusCode(502);
+
+        if (response.Content.Headers.ContentLength > maxBytes)
+            return Results.StatusCode(502);
+
+        await using var input =
+            await response.Content.ReadAsStreamAsync(
+                timeout.Token);
+
+        using var output = new MemoryStream();
+
+        var buffer = new byte[81920];
+
+        while (true)
+        {
+            var read = await input.ReadAsync(
+                buffer.AsMemory(),
+                timeout.Token);
+
+            if (read == 0)
+                break;
+
+            if (output.Length + read > maxBytes)
+                return Results.StatusCode(502);
+
+            await output.WriteAsync(
+                buffer.AsMemory(0, read),
+                timeout.Token);
+        }
+
+        var bytes = output.ToArray();
+
+        if (bytes.Length < 4 ||
+            bytes[0] != 0xFF ||
+            bytes[1] != 0xD8 ||
+            bytes[2] != 0xFF)
+            return Results.StatusCode(502);
+
+        return Results.File(bytes, "image/jpeg");
+    }
+    catch (OperationCanceledException)
+        when (!context.RequestAborted.IsCancellationRequested)
+    {
+        return Results.StatusCode(504);
+    }
+    catch (HttpRequestException)
+    {
+        return Results.StatusCode(502);
+    }
+    catch (System.IO.IOException)
+    {
+        return Results.StatusCode(502);
+    }
+}).RequireAuthorization();
+
+
+// CREATE PET SITTER REVIEW
+app.MapPost("/pet-sitters/reviews", async (
+    LoyalAnimal.Shared.PetSitterReview input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var comment = (input.Comment ?? "").Trim();
+
+    if (input.BookingId <= 0 ||
+        input.Rating < 1 ||
+        input.Rating > 5 ||
+        comment.Length > 2000)
+        return Results.BadRequest();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var booking = await db.PetSitterBookings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == input.BookingId &&
+                x.UserId == userId.Value);
+
+        if (booking == null)
+            return Results.NotFound();
+
+        if (booking.Status != "Completed" ||
+            booking.PaymentStatus != "Paid")
+            return Results.Conflict(new
+            {
+                message = "Yalnizca tamamlanmis ve odenmis rezervasyonlar degerlendirilebilir."
+            });
+
+        var sitter = await db.PetSitters
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == booking.PetSitterId);
+
+        if (sitter == null)
+            return Results.NotFound();
+
+        if (sitter.OwnerUserId == userId.Value)
+            return Results.Forbid();
+
+        var blocked = await db.UserBlocks.AnyAsync(x =>
+            (x.BlockerUserId == userId.Value &&
+             x.BlockedUserId == sitter.OwnerUserId) ||
+            (x.BlockerUserId == sitter.OwnerUserId &&
+             x.BlockedUserId == userId.Value));
+
+        if (blocked)
+            return Results.Forbid();
+
+        var exists = await db.PetSitterReviews.AnyAsync(x =>
+            x.BookingId == booking.Id);
+
+        if (exists)
+            return Results.Conflict(new
+            {
+                message = "Bu rezervasyon zaten degerlendirildi."
+            });
+
+        var review = new LoyalAnimal.Shared.PetSitterReview
+        {
+            PetSitterId = booking.PetSitterId,
+            BookingId = booking.Id,
+            UserId = userId.Value,
+            Rating = input.Rating,
+            Comment = comment,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        db.PetSitterReviews.Add(review);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            review.Id,
+            review.PetSitterId,
+            review.Rating,
+            review.Comment,
+            review.CreatedAtUtc
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+
+// LIST PET SITTER REVIEWS
+app.MapGet("/pet-sitters/{sitterId:int}/reviews", async (
+    int sitterId,
+    AppDbContext db,
+    int page = 1,
+    int pageSize = 20) =>
+{
+    if (page < 1 ||
+        page > 10000 ||
+        pageSize < 1 ||
+        pageSize > 100)
+        return Results.BadRequest();
+
+    var exists = await db.PetSitters.AnyAsync(x =>
+        x.Id == sitterId &&
+        x.IsApproved &&
+        x.IsActive);
+
+    if (!exists)
+        return Results.NotFound();
+
+    var query = db.PetSitterReviews
+        .AsNoTracking()
+        .Where(x => x.PetSitterId == sitterId);
+
+    var total = await query.CountAsync();
+
+    var items = await query
+        .OrderByDescending(x => x.CreatedAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .Select(x => new
+        {
+            x.Id,
+            x.Rating,
+            x.Comment,
+            x.CreatedAtUtc
+        })
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        sitterId,
+        total,
+        page,
+        pageSize,
+        items
+    });
+});
+
+
+// PET SITTER RATING SUMMARY
+app.MapGet("/pet-sitters/{sitterId:int}/rating", async (
+    int sitterId,
+    AppDbContext db) =>
+{
+    var exists = await db.PetSitters.AnyAsync(x =>
+        x.Id == sitterId &&
+        x.IsApproved &&
+        x.IsActive);
+
+    if (!exists)
+        return Results.NotFound();
+
+    var grouped = await db.PetSitterReviews
+        .AsNoTracking()
+        .Where(x =>
+            x.PetSitterId == sitterId &&
+            x.Rating >= 1 &&
+            x.Rating <= 5)
+        .GroupBy(x => x.Rating)
+        .Select(g => new
+        {
+            Rating = g.Key,
+            Count = g.Count()
+        })
+        .ToListAsync();
+
+    var total = grouped.Sum(x => x.Count);
+
+    var average = total == 0
+        ? 0.0
+        : Math.Round(
+            grouped.Sum(x =>
+                (double)x.Rating * x.Count) / total,
+            2);
+
+    var distribution = Enumerable.Range(1, 5)
+        .Select(rating => new
+        {
+            rating,
+            count = grouped
+                .Where(x => x.Rating == rating)
+                .Sum(x => x.Count)
+        })
+        .ToList();
+
+    return Results.Ok(new
+    {
+        sitterId,
+        averageRating = average,
+        totalReviews = total,
+        distribution
+    });
+});
+
+
+// PET CARE REMINDER VALIDATION
+bool IsValidPetCareReminder(
+    LoyalAnimal.Shared.PetCareReminder input)
+{
+    var allowedTypes = new[]
+    {
+        "Food",
+        "Water",
+        "Medication",
+        "Vaccination",
+        "Walking",
+        "Grooming",
+        "VetVisit",
+        "Weight",
+        "Other"
+    };
+
+    var now = DateTime.UtcNow;
+
+    return input.PetId > 0 &&
+        !string.IsNullOrWhiteSpace(input.Title) &&
+        input.Title.Trim().Length <= 150 &&
+        (input.Description ?? "").Length <= 2000 &&
+        allowedTypes.Contains(input.CareType) &&
+        input.ScheduledAtUtc.Kind == DateTimeKind.Utc &&
+        input.ScheduledAtUtc > now &&
+        input.ScheduledAtUtc <= now.AddYears(2);
+}
+
+
+// CREATE PET CARE REMINDER
+app.MapPost("/pet-care-reminders", async (
+    LoyalAnimal.Shared.PetCareReminder input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (!IsValidPetCareReminder(input))
+        return Results.BadRequest();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var ownsPet = await db.Pets.AnyAsync(x =>
+            x.Id == input.PetId &&
+            x.OwnerUserId == userId.Value);
+
+        if (!ownsPet)
+            return Results.NotFound();
+
+        if (input.BookingId.HasValue)
+        {
+            var validBooking =
+                await db.PetSitterBookings.AnyAsync(x =>
+                    x.Id == input.BookingId.Value &&
+                    x.UserId == userId.Value &&
+                    x.PetId == input.PetId &&
+                    x.Status != "Cancelled" &&
+                    x.Status != "Rejected");
+
+            if (!validBooking)
+                return Results.BadRequest();
+        }
+
+        var count = await db.PetCareReminders.CountAsync(x =>
+            x.OwnerUserId == userId.Value &&
+            !x.IsCompleted);
+
+        if (count >= 500)
+            return Results.Conflict(new
+            {
+                message = "Aktif hatirlatici sinirina ulasildi."
+            });
+
+        var reminder =
+            new LoyalAnimal.Shared.PetCareReminder
+            {
+                PetId = input.PetId,
+                OwnerUserId = userId.Value,
+                BookingId = input.BookingId,
+                Title = input.Title.Trim(),
+                Description = (input.Description ?? "").Trim(),
+                CareType = input.CareType,
+                ScheduledAtUtc = input.ScheduledAtUtc,
+                IsCompleted = false,
+                CompletedAtUtc = null,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+
+        db.PetCareReminders.Add(reminder);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(reminder);
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+
+// LIST PET CARE REMINDERS
+app.MapGet("/pet-care-reminders", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal,
+    int? petId = null,
+    bool? completed = null,
+    int page = 1,
+    int pageSize = 50) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (page < 1 ||
+        page > 10000 ||
+        pageSize < 1 ||
+        pageSize > 100 ||
+        (petId.HasValue && petId.Value <= 0))
+        return Results.BadRequest();
+
+    var query = db.PetCareReminders
+        .AsNoTracking()
+        .Where(x =>
+            x.OwnerUserId == userId.Value &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value));
+
+    if (petId.HasValue)
+        query = query.Where(x =>
+            x.PetId == petId.Value);
+
+    if (completed.HasValue)
+        query = query.Where(x =>
+            x.IsCompleted == completed.Value);
+
+    var total = await query.CountAsync();
+
+    var items = await query
+        .OrderBy(x => x.IsCompleted)
+        .ThenBy(x => x.ScheduledAtUtc)
+        .ThenBy(x => x.Id)
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        total,
+        page,
+        pageSize,
+        items
+    });
+}).RequireAuthorization();
+
+
+// UPDATE PET CARE REMINDER
+app.MapPut("/pet-care-reminders/{reminderId:int}", async (
+    int reminderId,
+    LoyalAnimal.Shared.PetCareReminder input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (!IsValidPetCareReminder(input))
+        return Results.BadRequest();
+
+    var title = input.Title.Trim();
+    var description = (input.Description ?? "").Trim();
+
+    var affected = await db.PetCareReminders
+        .Where(x =>
+            x.Id == reminderId &&
+            x.OwnerUserId == userId.Value &&
+            x.PetId == input.PetId &&
+            !x.IsCompleted &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value))
+        .ExecuteUpdateAsync(setters => setters
+            .SetProperty(x => x.Title, title)
+            .SetProperty(x => x.Description, description)
+            .SetProperty(x => x.CareType, input.CareType)
+            .SetProperty(x => x.ScheduledAtUtc,
+                input.ScheduledAtUtc));
+
+    if (affected == 0)
+        return Results.NotFound();
+
+    return Results.Ok(new
+    {
+        success = true,
+        reminderId
+    });
+}).RequireAuthorization();
+
+
+// COMPLETE PET CARE REMINDER
+app.MapPost(
+    "/pet-care-reminders/{reminderId:int}/complete",
+    async (
+        int reminderId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var now = DateTime.UtcNow;
+
+    var affected = await db.PetCareReminders
+        .Where(x =>
+            x.Id == reminderId &&
+            x.OwnerUserId == userId.Value &&
+            !x.IsCompleted &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value))
+        .ExecuteUpdateAsync(setters => setters
+            .SetProperty(x => x.IsCompleted, true)
+            .SetProperty(x => x.CompletedAtUtc,
+                (DateTime?)now));
+
+    if (affected == 0)
+    {
+        var alreadyCompleted =
+            await db.PetCareReminders.AnyAsync(x =>
+                x.Id == reminderId &&
+                x.OwnerUserId == userId.Value &&
+                x.IsCompleted &&
+                db.Pets.Any(p =>
+                    p.Id == x.PetId &&
+                    p.OwnerUserId == userId.Value));
+
+        if (!alreadyCompleted)
+            return Results.NotFound();
+    }
+
+    return Results.Ok(new
+    {
+        success = true,
+        reminderId,
+        isCompleted = true
+    });
+}).RequireAuthorization();
+
+
+// DELETE PET CARE REMINDER
+app.MapDelete(
+    "/pet-care-reminders/{reminderId:int}",
+    async (
+        int reminderId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var affected = await db.PetCareReminders
+        .Where(x =>
+            x.Id == reminderId &&
+            x.OwnerUserId == userId.Value)
+        .ExecuteDeleteAsync();
+
+    if (affected == 0)
+        return Results.NotFound();
+
+    return Results.Ok(new
+    {
+        success = true,
+        reminderId
+    });
+}).RequireAuthorization();
+
+
+// START NON-WALK PET CARE SERVICE
+app.MapPost(
+    "/pet-sitters/bookings/{bookingId:int}/start-care",
+    async (
+        int bookingId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var booking = await db.PetSitterBookings
+            .FirstOrDefaultAsync(x =>
+                x.Id == bookingId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value &&
+                    s.IsApproved &&
+                    s.IsActive));
+
+        if (booking == null)
+            return Results.NotFound();
+
+        var now = DateTime.UtcNow;
+
+        if (booking.Status != "Approved" ||
+            booking.PaymentStatus != "Paid" ||
+            now < booking.StartAtUtc ||
+            now >= booking.EndAtUtc)
+            return Results.Conflict();
+
+        var service = await db.PetSitterServices
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == booking.ServiceId &&
+                x.PetSitterId == booking.PetSitterId);
+
+        var allowedTypes = new[]
+        {
+            "HomeVisit",
+            "PetSitting",
+            "DayCare",
+            "OvernightCare"
+        };
+
+        if (service == null ||
+            !allowedTypes.Contains(service.ServiceType))
+            return Results.Conflict();
+
+        var ownsPet = await db.Pets.AnyAsync(x =>
+            x.Id == booking.PetId &&
+            x.OwnerUserId == booking.UserId);
+
+        if (!ownsPet)
+            return Results.Conflict();
+
+        var blocked = await db.UserBlocks.AnyAsync(x =>
+            (x.BlockerUserId == userId.Value &&
+             x.BlockedUserId == booking.UserId) ||
+            (x.BlockerUserId == booking.UserId &&
+             x.BlockedUserId == userId.Value));
+
+        if (blocked)
+            return Results.Forbid();
+
+        var activeBooking =
+            await db.PetSitterBookings.AnyAsync(x =>
+                x.Id != bookingId &&
+                x.Status == "InProgress" &&
+                (x.PetSitterId == booking.PetSitterId ||
+                 x.PetId == booking.PetId));
+
+        if (activeBooking)
+            return Results.Conflict();
+
+        var existingWalk =
+            await db.PetWalkSessions.AnyAsync(x =>
+                x.BookingId == bookingId);
+
+        if (existingWalk)
+            return Results.Conflict();
+
+        booking.Status = "InProgress";
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            bookingId,
+            status = booking.Status
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+
+// COMPLETE NON-WALK PET CARE SERVICE
+app.MapPost(
+    "/pet-sitters/bookings/{bookingId:int}/finish-care",
+    async (
+        int bookingId,
+        AppDbContext db,
+        System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var booking = await db.PetSitterBookings
+            .FirstOrDefaultAsync(x =>
+                x.Id == bookingId &&
+                db.PetSitters.Any(s =>
+                    s.Id == x.PetSitterId &&
+                    s.OwnerUserId == userId.Value));
+
+        if (booking == null)
+            return Results.NotFound();
+
+        if (booking.Status != "InProgress" ||
+            booking.PaymentStatus != "Paid")
+            return Results.Conflict();
+
+        var existingWalk =
+            await db.PetWalkSessions.AnyAsync(x =>
+                x.BookingId == bookingId);
+
+        if (existingWalk)
+            return Results.Conflict(new
+            {
+                message = "Yuruyus kendi API uzerinden tamamlanmalidir."
+            });
+
+        if (DateTime.UtcNow < booking.EndAtUtc)
+            return Results.Conflict(new
+            {
+                message = "Planlanan bakim suresi henuz tamamlanmadi."
+            });
+
+        booking.Status = "Completed";
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            bookingId,
+            status = booking.Status
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
+
+// EXPIRE UNPAID PET SITTER BOOKINGS
+app.MapPost("/pet-sitters/bookings/expire", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var now = DateTime.UtcNow;
+
+    try
+    {
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+        var expired = await db.PetSitterBookings
+            .Where(x =>
+                x.PaymentStatus == "Unpaid" &&
+                (x.Status == "Pending" ||
+                 x.Status == "Approved") &&
+                x.StartAtUtc <= now &&
+                (x.UserId == userId.Value ||
+                 db.PetSitters.Any(s =>
+                     s.Id == x.PetSitterId &&
+                     s.OwnerUserId == userId.Value)) &&
+                !db.PetWalkSessions.Any(w =>
+                    w.BookingId == x.Id))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Status, "Cancelled"));
+
+        await transaction.CommitAsync();
+
+        return Results.Ok(new
+        {
+            success = true,
+            expiredCount = expired,
+            processedAtUtc = now
+        });
+    }
+    catch (Exception ex)
+        when (IsPetWalkDatabaseConflict(ex))
+    {
+        return Results.Conflict();
+    }
+}).RequireAuthorization();
+
 // PET VACCINATION CREATE
 app.MapPost("/pets/{petId:int}/vaccinations", async (
     int petId,
@@ -1031,6 +5082,373 @@ app.MapDelete("/pets/{petId:int}/vaccinations/{vaccinationId:int}", async (
 
     return Results.NoContent();
 }).RequireAuthorization();
+
+
+// PET WEIGHT MEASUREMENTS
+
+app.MapPost("/pet-weight-measurements", async (
+    LoyalAnimal.Shared.PetWeightMeasurement input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var notes = input.Notes?.Trim() ?? "";
+    var now = DateTime.UtcNow;
+
+    if (input.PetId <= 0 ||
+        input.WeightGrams < 1 ||
+        input.WeightGrams > 2000000 ||
+        input.MeasuredAtUtc.Kind != DateTimeKind.Utc ||
+        input.MeasuredAtUtc > now ||
+        input.MeasuredAtUtc < now.AddYears(-50) ||
+        notes.Length > 1000)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz kilo olcumu."
+        });
+    }
+
+    await using var transaction =
+        await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+    var ownsPet = await db.Pets.AnyAsync(x =>
+        x.Id == input.PetId &&
+        x.OwnerUserId == userId.Value);
+
+    if (!ownsPet)
+        return Results.NotFound();
+
+    var count = await db.PetWeightMeasurements.CountAsync(x =>
+        x.PetId == input.PetId);
+
+    if (count >= 10000)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Olcum kaydi sinirina ulasildi."
+        });
+    }
+
+    var measurement =
+        new LoyalAnimal.Shared.PetWeightMeasurement
+        {
+            PetId = input.PetId,
+            OwnerUserId = userId.Value,
+            WeightGrams = input.WeightGrams,
+            MeasuredAtUtc = input.MeasuredAtUtc,
+            Notes = notes,
+            CreatedAtUtc = now
+        };
+
+    db.PetWeightMeasurements.Add(measurement);
+
+    await db.SaveChangesAsync();
+    await transaction.CommitAsync();
+
+    return Results.Created(
+        $"/pet-weight-measurements/{measurement.Id}",
+        measurement);
+}).RequireAuthorization();
+
+
+app.MapGet("/pet-weight-measurements", async (
+    int petId,
+    int? page,
+    int? pageSize,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var currentPage = page ?? 1;
+    var size = pageSize ?? 50;
+
+    if (petId <= 0 ||
+        currentPage < 1 ||
+        currentPage > 10000 ||
+        size < 1 ||
+        size > 100)
+    {
+        return Results.BadRequest();
+    }
+
+    var ownsPet = await db.Pets.AnyAsync(x =>
+        x.Id == petId &&
+        x.OwnerUserId == userId.Value);
+
+    if (!ownsPet)
+        return Results.NotFound();
+
+    var query = db.PetWeightMeasurements
+        .AsNoTracking()
+        .Where(x =>
+            x.PetId == petId &&
+            x.OwnerUserId == userId.Value &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value));
+
+    var total = await query.CountAsync();
+
+    var items = await query
+        .OrderByDescending(x => x.MeasuredAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Skip((currentPage - 1) * size)
+        .Take(size)
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        total,
+        page = currentPage,
+        pageSize = size,
+        items
+    });
+}).RequireAuthorization();
+
+
+
+// PET WEIGHT MEASUREMENT DETAILS
+
+app.MapGet("/pet-weight-measurements/{measurementId:int}", async (
+    int measurementId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (measurementId <= 0)
+        return Results.BadRequest();
+
+    var measurement = await db.PetWeightMeasurements
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == measurementId &&
+            x.OwnerUserId == userId.Value &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value));
+
+    if (measurement is null)
+        return Results.NotFound();
+
+    return Results.Ok(measurement);
+}).RequireAuthorization();
+
+
+app.MapPut("/pet-weight-measurements/{measurementId:int}", async (
+    int measurementId,
+    LoyalAnimal.Shared.PetWeightMeasurement input,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var notes = input.Notes?.Trim() ?? "";
+    var now = DateTime.UtcNow;
+
+    if (measurementId <= 0 ||
+        input.PetId <= 0 ||
+        input.WeightGrams < 1 ||
+        input.WeightGrams > 2000000 ||
+        input.MeasuredAtUtc.Kind != DateTimeKind.Utc ||
+        input.MeasuredAtUtc > now ||
+        input.MeasuredAtUtc < now.AddYears(-50) ||
+        notes.Length > 1000)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz kilo olcumu."
+        });
+    }
+
+    var affected = await db.PetWeightMeasurements
+        .Where(x =>
+            x.Id == measurementId &&
+            x.PetId == input.PetId &&
+            x.OwnerUserId == userId.Value &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value))
+        .ExecuteUpdateAsync(setters => setters
+            .SetProperty(x => x.WeightGrams, input.WeightGrams)
+            .SetProperty(x => x.MeasuredAtUtc, input.MeasuredAtUtc)
+            .SetProperty(x => x.Notes, notes));
+
+    if (affected != 1)
+        return Results.NotFound();
+
+    return Results.Ok(new
+    {
+        message = "Kilo olcumu guncellendi."
+    });
+}).RequireAuthorization();
+
+
+app.MapDelete("/pet-weight-measurements/{measurementId:int}", async (
+    int measurementId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (measurementId <= 0)
+        return Results.BadRequest();
+
+    var affected = await db.PetWeightMeasurements
+        .Where(x =>
+            x.Id == measurementId &&
+            x.OwnerUserId == userId.Value &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value))
+        .ExecuteDeleteAsync();
+
+    if (affected != 1)
+        return Results.NotFound();
+
+    return Results.NoContent();
+}).RequireAuthorization();
+
+
+
+// PET WEIGHT DEVELOPMENT STATISTICS
+
+app.MapGet("/pet-weight-measurements/summary", async (
+    int petId,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (petId <= 0)
+        return Results.BadRequest();
+
+    var ownsPet = await db.Pets.AnyAsync(x =>
+        x.Id == petId &&
+        x.OwnerUserId == userId.Value);
+
+    if (!ownsPet)
+        return Results.NotFound();
+
+    var measurements = await db.PetWeightMeasurements
+        .AsNoTracking()
+        .Where(x =>
+            x.PetId == petId &&
+            x.OwnerUserId == userId.Value &&
+            db.Pets.Any(p =>
+                p.Id == x.PetId &&
+                p.OwnerUserId == userId.Value))
+        .OrderBy(x => x.MeasuredAtUtc)
+        .ThenBy(x => x.Id)
+        .Select(x => new
+        {
+            x.Id,
+            x.WeightGrams,
+            x.MeasuredAtUtc
+        })
+        .Take(10001)
+        .ToListAsync();
+
+    if (measurements.Count > 10000)
+        return Results.Conflict(new
+        {
+            message = "Olcum siniri asildi."
+        });
+
+    if (measurements.Count == 0)
+    {
+        return Results.Ok(new
+        {
+            petId,
+            count = 0,
+            hasMeasurements = false,
+            hasComparison = false,
+            firstWeightGrams = (int?)null,
+            latestWeightGrams = (int?)null,
+            minimumWeightGrams = (int?)null,
+            maximumWeightGrams = (int?)null,
+            averageWeightGrams = (decimal?)null,
+            changeGrams = (int?)null,
+            changePercentage = (decimal?)null,
+            firstMeasuredAtUtc = (DateTime?)null,
+            latestMeasuredAtUtc = (DateTime?)null
+        });
+    }
+
+    if (measurements.Any(x =>
+        x.WeightGrams < 1 ||
+        x.WeightGrams > 2000000))
+    {
+        return Results.Conflict(new
+        {
+            message = "Gecersiz olcum kaydi bulundu."
+        });
+    }
+
+    var first = measurements.First();
+    var latest = measurements.Last();
+
+    var hasComparison = measurements.Count >= 2;
+
+    var changeGrams =
+        latest.WeightGrams - first.WeightGrams;
+
+    var changePercentage = Math.Round(
+        changeGrams * 100m / first.WeightGrams,
+        2);
+
+    return Results.Ok(new
+    {
+        petId,
+        count = measurements.Count,
+        hasMeasurements = true,
+        hasComparison,
+        firstWeightGrams = first.WeightGrams,
+        latestWeightGrams = latest.WeightGrams,
+        minimumWeightGrams =
+            measurements.Min(x => x.WeightGrams),
+        maximumWeightGrams =
+            measurements.Max(x => x.WeightGrams),
+        averageWeightGrams = Math.Round(
+            measurements.Average(x => (decimal)x.WeightGrams),
+            2),
+        changeGrams =
+            hasComparison ? (int?)changeGrams : null,
+        changePercentage =
+            hasComparison ? (decimal?)changePercentage : null,
+        firstMeasuredAtUtc = first.MeasuredAtUtc,
+        latestMeasuredAtUtc = latest.MeasuredAtUtc
+    });
+}).RequireAuthorization();
+
 
 app.MapGet("/debug/db", () => Results.NotFound());
 
@@ -2038,7 +6456,7 @@ app.MapGet("/matches/{userId:int}", async (
     var users = await db.Users
         .AsNoTracking()
         .Where(x => ids.Contains(x.Id) && !blockedIds.Contains(x.Id))
-        
+
         .ToListAsync();
 
     return Results.Ok(users.Select(ToDto).ToList());
@@ -2048,7 +6466,9 @@ app.MapGet("/matches/{userId:int}", async (
 app.MapGet("/likes/me/{userId:int}", async (
     int userId,
     AppDbContext db,
-    System.Security.Claims.ClaimsPrincipal principal) =>
+    System.Security.Claims.ClaimsPrincipal principal,
+    LoyalAnimal.Server.Services.Payments.Subscriptions.StorePremiumAccess premiumAccess,
+    CancellationToken ct) =>
 {
     var authenticatedUserId =
         LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
@@ -2058,6 +6478,11 @@ app.MapGet("/likes/me/{userId:int}", async (
 
     if (authenticatedUserId.Value != userId)
         return Results.Forbid();
+
+    if (!await premiumAccess.HasAccessAsync(
+        principal, "Standard", ct))
+        return Results.Forbid();
+
 
     // LIKES BLOCK FILTER
     var blockedIds = await db.UserBlocks
@@ -2088,7 +6513,7 @@ app.MapGet("/likes/me/{userId:int}", async (
         .Where(x => likedMe.Contains(x.Id) &&
                     !matched.Contains(x.Id) &&
                     !blockedIds.Contains(x.Id))
-        
+
         .ToListAsync();
 
     return Results.Ok(users.Select(ToDto).ToList());
@@ -2099,7 +6524,9 @@ app.MapGet("/messages/{u1:int}/{u2:int}", async (
     int u1,
     int u2,
     AppDbContext db,
-    System.Security.Claims.ClaimsPrincipal principal) =>
+    System.Security.Claims.ClaimsPrincipal principal,
+    LoyalAnimal.Server.Services.Payments.Subscriptions.StorePremiumAccess premiumAccess,
+    CancellationToken ct) =>
 {
     var authenticatedUserId =
         LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
@@ -2109,6 +6536,11 @@ app.MapGet("/messages/{u1:int}/{u2:int}", async (
 
     if (authenticatedUserId.Value != u1 && authenticatedUserId.Value != u2)
         return Results.Forbid();
+
+    if (!await premiumAccess.HasAccessAsync(
+        principal, "Standard", ct))
+        return Results.Forbid();
+
 
     // MESSAGE READ BLOCK CHECK
     var isBlocked = await db.UserBlocks.AnyAsync(x =>
@@ -2151,7 +6583,9 @@ app.MapGet("/messages/{u1:int}/{u2:int}", async (
 app.MapPost("/messages", async (
     SendMessageRequest req,
     AppDbContext db,
-    System.Security.Claims.ClaimsPrincipal principal) =>
+    System.Security.Claims.ClaimsPrincipal principal,
+    LoyalAnimal.Server.Services.Payments.Subscriptions.StorePremiumAccess premiumAccess,
+    CancellationToken ct) =>
 {
     var authenticatedUserId =
         LoyalAnimal.Server.Security.AuthenticatedUser.GetUserId(principal);
@@ -2161,6 +6595,11 @@ app.MapPost("/messages", async (
 
     if (authenticatedUserId.Value != req.SenderUserId)
         return Results.Forbid();
+
+    if (!await premiumAccess.HasAccessAsync(
+        principal, "Standard", ct))
+        return Results.Forbid();
+
 
     if (string.IsNullOrWhiteSpace(req.Text))
         return Results.BadRequest(new { message = "Mesaj boş" });
@@ -2340,6 +6779,15 @@ app.MapDelete("/users/{id:int}", async (
     var user = await db.Users.FirstOrDefaultAsync(x => x.Id == id);
     if (user == null) return Results.NotFound(new { message = "Kullanıcı bulunamadı" });
 
+
+    await using var accountDeletionTransaction =
+        await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+    var sitterImagePrefixes =
+        await LoyalAnimal.Server.Data
+            .PetSitterAccountCleanup.PrepareAsync(db, id);
+
     // Collect owned Cloudinary image identifiers before deleting database records.
     var lostPetImageIds = await db.LostPetListings
         .Where(x => x.OwnerUserId == id)
@@ -2381,6 +6829,23 @@ app.MapDelete("/users/{id:int}", async (
     db.Messages.RemoveRange(db.Messages.Where(x => x.SenderUserId == id || x.ReceiverUserId == id));
     db.Matches.RemoveRange(db.Matches.Where(x => x.User1Id == id || x.User2Id == id));
     db.Swipes.RemoveRange(db.Swipes.Where(x => x.FromUserId == id || x.ToUserId == id));
+
+    // Remove private weight measurements before deleting pets and users.
+    // PET AI HISTORY ACCOUNT CLEANUP
+    db.PetAiAnalysisHistories.RemoveRange(
+        await db.PetAiAnalysisHistories
+            .Where(x => x.OwnerUserId == id)
+            .ToListAsync());
+
+    db.PetWeightMeasurements.RemoveRange(
+        await db.PetWeightMeasurements
+            .Where(x =>
+                x.OwnerUserId == id ||
+                db.Pets.Any(p =>
+                    p.Id == x.PetId &&
+                    p.OwnerUserId == id))
+            .ToListAsync());
+
     db.Pets.RemoveRange(db.Pets.Where(x => x.OwnerUserId == id));
     db.LostPetListings.RemoveRange(db.LostPetListings.Where(x => x.OwnerUserId == id));
     db.UserBlocks.RemoveRange(db.UserBlocks.Where(x => x.BlockerUserId == id || x.BlockedUserId == id));
@@ -2398,7 +6863,9 @@ app.MapDelete("/users/{id:int}", async (
         imageId => $"loyalanimal/products/product_{imageId}_"));
 
     // Save image cleanup tasks in the same database operation as account deletion.
-    foreach (var prefix in imagePrefixes)
+    imagePrefixes.AddRange(sitterImagePrefixes);
+
+    foreach (var prefix in imagePrefixes.Distinct())
     {
         db.CloudinaryDeletionJobs.Add(new CloudinaryDeletionJob
         {
@@ -2410,6 +6877,9 @@ app.MapDelete("/users/{id:int}", async (
 
     db.Users.Remove(user);
     await db.SaveChangesAsync();
+
+    await accountDeletionTransaction.CommitAsync();
+
     return Results.Ok(new { success = true });
 }).RequireAuthorization();
 
@@ -2890,6 +7360,13 @@ app.MapPatch("/shops/{shopId:int}/orders/{orderId:int}/fulfillment", async (
     if (nextStatus == "Shipped" && string.IsNullOrWhiteSpace(trackingNumber))
         return Results.BadRequest(new { message = "Kargo takip numarası zorunludur." });
 
+
+    // PAYTR FULFILLMENT TRANSACTION
+
+    await using var fulfillmentTransaction =
+        await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
     var ownsShop = await db.Shops.AsNoTracking()
         .AnyAsync(s => s.Id == shopId && s.OwnerUserId == userId.Value);
 
@@ -2907,6 +7384,15 @@ app.MapPatch("/shops/{shopId:int}/orders/{orderId:int}/fulfillment", async (
 
     if (order is null)
         return Results.NotFound(new { message = "Sipariş bulunamadı." });
+
+
+    // PAYTR PAID ORDER GUARD
+
+    if (order.PaymentStatus != "Paid")
+        return Results.Conflict(new
+        {
+            message = "Odeme tamamlanmadan siparis gonderilemez."
+        });
 
     if (order.Status != "Pending")
         return Results.Conflict(new { message = "Sipariş genel durumu uygun değil." });
@@ -2941,7 +7427,11 @@ app.MapPatch("/shops/{shopId:int}/orders/{orderId:int}/fulfillment", async (
     var affected = await db.ShopOrderFulfillments
         .Where(f => f.OrderId == orderId &&
                     f.ShopId == shopId &&
-                    f.Status == expectedStatus)
+                    f.Status == expectedStatus &&
+                    db.Orders.Any(o =>
+                        o.Id == orderId &&
+                        o.Status == "Pending" &&
+                        o.PaymentStatus == "Paid"))
         .ExecuteUpdateAsync(setters => setters
             .SetProperty(f => f.Status, nextStatus)
             .SetProperty(f => f.TrackingNumber, newTrackingNumber)
@@ -2952,6 +7442,8 @@ app.MapPatch("/shops/{shopId:int}/orders/{orderId:int}/fulfillment", async (
         {
             message = "Geçersiz durum geçişi veya sipariş zaten güncellendi."
         });
+
+    await fulfillmentTransaction.CommitAsync();
 
     return Results.Ok(new
     {
@@ -4274,6 +8766,1148 @@ app.MapPost("/ai-vet/chat", async (
 
 
 // AI VETERINARIAN PHOTO ANALYSIS
+// PET AI SPECIALIZED IMAGE ANALYSIS
+
+
+// PET AI ANALYSIS HISTORY ENDPOINTS
+
+app.MapGet("/pet-ai/history", async (
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal,
+    HttpContext context,
+    CancellationToken cancellationToken,
+    int page = 1,
+    int pageSize = 20) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    context.Response.Headers["Cache-Control"] =
+        "no-store";
+
+    if (page < 1 || page > 10000 ||
+        pageSize < 1 || pageSize > 50)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz sayfalama degerleri."
+        });
+    }
+
+    var query = db.PetAiAnalysisHistories
+        .AsNoTracking()
+        .Where(x => x.OwnerUserId == userId.Value);
+
+    var total = await query.CountAsync(
+        cancellationToken);
+
+    var items = await query
+        .OrderByDescending(x => x.AnalyzedAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .Select(x => new
+        {
+            x.Id,
+            type = x.AnalysisType,
+            x.AnalyzedAtUtc
+        })
+        .ToListAsync(cancellationToken);
+
+    return Results.Ok(new
+    {
+        total,
+        page,
+        pageSize,
+        items
+    });
+}).RequireAuthorization();
+
+
+app.MapGet("/pet-ai/history/{id:long}", async (
+    long id,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal,
+    HttpContext context,
+    CancellationToken cancellationToken) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    context.Response.Headers["Cache-Control"] =
+        "no-store";
+
+    if (id <= 0)
+        return Results.NotFound();
+
+    var item = await db.PetAiAnalysisHistories
+        .AsNoTracking()
+        .Where(x =>
+            x.Id == id &&
+            x.OwnerUserId == userId.Value)
+        .Select(x => new
+        {
+            x.Id,
+            type = x.AnalysisType,
+            x.Reply,
+            x.Disclaimer,
+            x.AnalyzedAtUtc
+        })
+        .SingleOrDefaultAsync(cancellationToken);
+
+    if (item is null)
+        return Results.NotFound();
+
+    return Results.Ok(item);
+}).RequireAuthorization();
+
+
+app.MapDelete("/pet-ai/history/{id:long}", async (
+    long id,
+    AppDbContext db,
+    System.Security.Claims.ClaimsPrincipal principal,
+    HttpContext context,
+    CancellationToken cancellationToken) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    context.Response.Headers["Cache-Control"] =
+        "no-store";
+
+    if (id <= 0)
+        return Results.NotFound();
+
+    var deleted = await db.PetAiAnalysisHistories
+        .Where(x =>
+            x.Id == id &&
+            x.OwnerUserId == userId.Value)
+        .ExecuteDeleteAsync(cancellationToken);
+
+    if (deleted == 0)
+        return Results.NotFound();
+
+    return Results.NoContent();
+}).RequireAuthorization();
+
+
+
+
+// PET AI VIDEO CREATION API
+
+app.MapPost("/pet-ai/videos", async (
+    HttpContext context,
+    AppDbContext db,
+    PetAiVideoOptions options,
+    IPetAiVideoProvider provider,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] = "no-store";
+
+    var userId = LoyalAnimal.Server.Security
+        .AuthenticatedUser.GetUserId(context.User);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    var exists = await db.Users.AsNoTracking()
+        .AnyAsync(x => x.Id == userId.Value,
+            cancellationToken);
+
+    if (!exists)
+        return Results.Unauthorized();
+
+    if (!options.HasRequiredSettings ||
+        !provider.IsConfigured)
+    {
+        return Results.Json(
+            new
+            {
+                message = "AI video servisi su anda kullanilamiyor."
+            },
+            statusCode: 503);
+    }
+
+    // Keep creation disabled until durable storage,
+    // quota and provider processing are integrated.
+
+    return Results.Json(
+        new
+        {
+            message = "Video olusturma henuz etkin degil."
+        },
+        statusCode: 503);
+
+}).RequireAuthorization();
+
+app.MapGet("/pet-ai/videos", async (
+    HttpContext http,
+    System.Security.Claims.ClaimsPrincipal principal,
+    AppDbContext db,
+    CancellationToken cancellationToken,
+    int page = 1,
+    int pageSize = 20) =>
+{
+    http.Response.Headers["Cache-Control"] = "no-store";
+
+    var userId = AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (page < 1 || page > 10000 ||
+        pageSize < 1 || pageSize > 50)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz sayfalama degerleri."
+        });
+    }
+
+    var query = db.PetAiVideoJobs
+        .AsNoTracking()
+        .Where(x => x.OwnerUserId == userId.Value);
+
+    var total = await query.CountAsync(
+        cancellationToken);
+
+    var items = await query
+        .OrderByDescending(x => x.CreatedAtUtc)
+        .ThenByDescending(x => x.Id)
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .Select(x => new
+        {
+            x.Id,
+            x.Status,
+            x.CreatedAtUtc,
+            x.StartedAtUtc,
+            x.CompletedAtUtc,
+            x.ExpiresAtUtc
+        })
+        .ToListAsync(cancellationToken);
+
+    return Results.Ok(new
+    {
+        total,
+        page,
+        pageSize,
+        items
+    });
+}).RequireAuthorization();
+
+
+app.MapGet("/pet-ai/videos/{id:long}", async (
+    long id,
+    HttpContext http,
+    System.Security.Claims.ClaimsPrincipal principal,
+    PetAiVideoJobService service,
+    CancellationToken cancellationToken) =>
+{
+    http.Response.Headers["Cache-Control"] = "no-store";
+
+    var userId = AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (id <= 0)
+        return Results.BadRequest();
+
+    var job = await service.GetOwnedJobAsync(
+        userId.Value,
+        id,
+        cancellationToken);
+
+    if (job is null)
+        return Results.NotFound();
+
+    return Results.Ok(new
+    {
+        job.Id,
+        job.Status,
+        job.CreatedAtUtc,
+        job.StartedAtUtc,
+        job.CompletedAtUtc,
+        job.ExpiresAtUtc,
+
+        canCancel =
+            job.Status == PetAiVideoJobStatus.Pending &&
+            job.ProviderJobId == null &&
+            job.ExpiresAtUtc > DateTime.UtcNow
+    });
+}).RequireAuthorization();
+
+
+app.MapPost("/pet-ai/videos/{id:long}/cancel", async (
+    long id,
+    HttpContext http,
+    System.Security.Claims.ClaimsPrincipal principal,
+    PetAiVideoStateService service,
+    CancellationToken cancellationToken) =>
+{
+    http.Response.Headers["Cache-Control"] = "no-store";
+
+    var userId = AuthenticatedUser.GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (id <= 0)
+        return Results.BadRequest();
+
+    var result = await service.CancelPendingAsync(
+        userId.Value,
+        id,
+        cancellationToken);
+
+    return result switch
+    {
+        PetAiVideoCancelResult.Cancelled =>
+            Results.NoContent(),
+
+        PetAiVideoCancelResult.NotFound =>
+            Results.NotFound(),
+
+        _ => Results.Conflict(new
+        {
+            message = "Video gorevi iptal edilemez."
+        })
+    };
+}).RequireAuthorization();
+
+
+app.MapPost("/pet-ai/generate-anime", async (
+    HttpContext context,
+    PetAiImageService imageService,
+    PetAiRequestLimiter limiter,
+    AppDbContext db,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers["Cache-Control"] =
+        "no-store";
+
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(context.User);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    if (!await db.Users.AnyAsync(
+        x => x.Id == userId.Value,
+        cancellationToken))
+    {
+        return Results.Unauthorized();
+    }
+
+    const long maxRequestBytes =
+        PetAiImageOptions.MaxInputBytes + 65536;
+
+    if (context.Request.ContentLength > maxRequestBytes)
+    {
+        return Results.StatusCode(413);
+    }
+
+    var sizeFeature = context.Features.Get<
+        Microsoft.AspNetCore.Http.Features
+            .IHttpMaxRequestBodySizeFeature>();
+
+    if (sizeFeature is null || sizeFeature.IsReadOnly)
+        return Results.StatusCode(503);
+
+    sizeFeature.MaxRequestBodySize = maxRequestBytes;
+
+    if (!context.Request.HasFormContentType ||
+        !(context.Request.ContentType ?? "")
+            .StartsWith(
+                "multipart/form-data;",
+                StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Fotograf dosyasi gereklidir."
+        });
+    }
+
+    if (!imageService.IsConfigured)
+    {
+        return Results.Json(new
+        {
+            message = "Anime servisi su anda kullanilamiyor."
+        }, statusCode: 503);
+    }
+
+    byte[]? media = null;
+
+    try
+    {
+        var options =
+            new Microsoft.AspNetCore.Http.Features.FormOptions
+            {
+                MultipartBodyLengthLimit =
+                    maxRequestBytes,
+
+                ValueCountLimit = 2,
+                ValueLengthLimit = 32,
+                KeyLengthLimit = 64,
+                MultipartHeadersCountLimit = 8,
+                MultipartHeadersLengthLimit = 4096
+            };
+
+        context.Features.Set<
+            Microsoft.AspNetCore.Http.Features.IFormFeature>(
+                new Microsoft.AspNetCore.Http.Features.FormFeature(
+                    context.Request,
+                    options));
+
+        var form = await context.Request.ReadFormAsync(
+            cancellationToken);
+
+        if (form.Files.Count != 1 ||
+            form.Count != 1 ||
+            form["consent"].Count != 1 ||
+            form["consent"].ToString() != "true")
+        {
+            return Results.BadRequest(new
+            {
+                message = "Tek fotograf ve kullanici onayi gereklidir."
+            });
+        }
+
+        var file = form.Files[0];
+
+        if (file.Name != "file" || file.Length <= 0)
+            return Results.BadRequest();
+
+        if (file.Length > PetAiImageOptions.MaxInputBytes)
+            return Results.StatusCode(413);
+
+        using var input = file.OpenReadStream();
+        using var memory = new System.IO.MemoryStream();
+
+        var buffer = new byte[81920];
+
+        try
+        {
+            while (true)
+            {
+                var count = await input.ReadAsync(
+                    buffer.AsMemory(),
+                    cancellationToken);
+
+                if (count == 0)
+                    break;
+
+                if (memory.Length + count >
+                    PetAiImageOptions.MaxInputBytes)
+                {
+                    return Results.StatusCode(413);
+                }
+
+                await memory.WriteAsync(
+                    buffer.AsMemory(0, count),
+                    cancellationToken);
+            }
+
+            media = memory.ToArray();
+        }
+        finally
+        {
+            System.Security.Cryptography
+                .CryptographicOperations.ZeroMemory(buffer);
+
+            if (memory.TryGetBuffer(out var segment))
+            {
+                System.Security.Cryptography
+                    .CryptographicOperations.ZeroMemory(
+                        segment.AsSpan());
+            }
+        }
+
+        var mime = new[]
+        {
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        }.FirstOrDefault(x =>
+            PetAiImageService.MatchesImage(media, x));
+
+        if (mime is null)
+            return Results.StatusCode(415);
+
+        using var lease = limiter.TryAcquire(
+            userId.Value,
+            out var retryAfterSeconds);
+
+        if (lease is null)
+        {
+            context.Response.Headers["Retry-After"] =
+                System.Math.Max(1, retryAfterSeconds)
+                    .ToString(
+                        System.Globalization.CultureInfo
+                            .InvariantCulture);
+
+            return Results.Json(new
+            {
+                message = "AI kullanim sinirina ulasildi.",
+                retryAfterSeconds
+            }, statusCode: 429);
+        }
+
+        PetAiImageService.GeneratedImage generated;
+
+        try
+        {
+            generated =
+                await imageService.GenerateAnimeAsync(
+                    media,
+                    mime,
+                    cancellationToken);
+        }
+        catch (System.IO.InvalidDataException)
+        {
+            return Results.Json(new
+            {
+                message = "AI servisinden gecersiz gorsel alindi."
+            }, statusCode: 502);
+        }
+
+        context.Response.Headers[
+            "X-Content-Type-Options"] = "nosniff";
+
+        return Results.File(
+            generated.Bytes,
+            generated.MimeType);
+    }
+    catch (OperationCanceledException)
+        when (cancellationToken.IsCancellationRequested)
+    {
+        throw;
+    }
+    catch (OperationCanceledException)
+    {
+        return Results.StatusCode(504);
+    }
+    catch (BadHttpRequestException ex)
+    {
+        return Results.StatusCode(ex.StatusCode);
+    }
+    catch (System.IO.InvalidDataException)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Fotograf veya servis yaniti gecersiz."
+        });
+    }
+    catch
+    {
+        return Results.Json(new
+        {
+            message = "Anime fotografi olusturulamadi."
+        }, statusCode: 502);
+    }
+    finally
+    {
+        if (media is not null)
+        {
+            System.Security.Cryptography
+                .CryptographicOperations.ZeroMemory(media);
+        }
+    }
+})
+.RequireAuthorization();
+
+
+app.MapPost("/pet-ai/analyze-image", async (
+    AppDbContext db,
+    HttpContext context,
+    System.Security.Claims.ClaimsPrincipal principal,
+    LoyalAnimal.Server.Services.AiVetService aiVetService,
+    LoyalAnimal.Server.Services.PetAiRequestLimiter requestLimiter,
+    CancellationToken cancellationToken) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    const long maxRequestBytes =
+        5L * 1024 * 1024 + 65536;
+
+    if (context.Request.ContentLength is long length &&
+        length > maxRequestBytes)
+        return Results.StatusCode(413);
+
+    var sizeFeature = context.Features.Get<
+        Microsoft.AspNetCore.Http.Features
+            .IHttpMaxRequestBodySizeFeature>();
+
+    if (sizeFeature is null || sizeFeature.IsReadOnly)
+        return Results.StatusCode(503);
+
+    if (sizeFeature.MaxRequestBodySize is null ||
+        sizeFeature.MaxRequestBodySize > maxRequestBytes)
+        sizeFeature.MaxRequestBodySize = maxRequestBytes;
+
+    if (!context.Request.HasFormContentType ||
+        context.Request.ContentType is null ||
+        !context.Request.ContentType.StartsWith(
+            "multipart/form-data",
+            StringComparison.OrdinalIgnoreCase))
+        return Results.BadRequest(new
+        {
+            message = "Multipart form gerekli."
+        });
+
+    context.Features.Set<
+        Microsoft.AspNetCore.Http.Features.IFormFeature>(
+        new Microsoft.AspNetCore.Http.Features.FormFeature(
+            context.Request,
+            new Microsoft.AspNetCore.Http.Features.FormOptions
+            {
+                MultipartBodyLengthLimit =
+                    maxRequestBytes,
+
+                ValueCountLimit = 4,
+
+                ValueLengthLimit = 128,
+
+                KeyLengthLimit = 64,
+
+                MultipartHeadersCountLimit = 8,
+
+                MultipartHeadersLengthLimit = 4096
+            }));
+
+    // PET AI REQUEST QUOTA
+
+    using var lease = requestLimiter.TryAcquire(
+        userId.Value,
+        out var retryAfterSeconds);
+
+    if (lease is null)
+    {
+        context.Response.Headers["Retry-After"] =
+            retryAfterSeconds.ToString(
+                System.Globalization.CultureInfo.InvariantCulture);
+
+        context.Response.Headers["Cache-Control"] =
+            "no-store";
+
+        return Results.Json(
+            new
+            {
+                message = "Analiz sinirina ulasildi. Daha sonra tekrar deneyin.",
+                retryAfterSeconds
+            },
+            statusCode: 429);
+    }
+
+    byte[]? media = null;
+
+    try
+    {
+        var form = await context.Request.ReadFormAsync(
+            cancellationToken);
+
+        if (form.Files.Count != 1 ||
+            form.Count < 1 ||
+            form.Count > 2 ||
+            form.Keys.Any(key =>
+                key != "type" &&
+                key != "saveHistory") ||
+            form["type"].Count != 1 ||
+            (form.ContainsKey("saveHistory") &&
+                form["saveHistory"].Count != 1))
+            return Results.BadRequest(new
+            {
+                message = "Tek dosya ve analiz turu gerekli."
+            });
+
+        var type = form["type"].ToString();
+
+        var saveHistory = false;
+
+        if (form.ContainsKey("saveHistory") &&
+            !bool.TryParse(
+                form["saveHistory"].ToString(),
+                out saveHistory))
+        {
+            return Results.BadRequest(new
+            {
+                message = "Gecersiz gecmis kaydetme tercihi."
+            });
+        }
+
+        if (saveHistory)
+        {
+            var ownerExists = await db.Users
+                .AnyAsync(
+                    x => x.Id == userId.Value,
+                    cancellationToken);
+
+            if (!ownerExists)
+                return Results.Unauthorized();
+        }
+
+
+        if (!LoyalAnimal.Server.Models
+                .PetAiAnalysisTypes.IsImageAnalysis(type))
+            return Results.BadRequest(new
+            {
+                message = "Gecersiz analiz turu."
+            });
+
+        var file = form.Files.GetFile("file");
+
+        if (file is null || file.Length <= 0)
+            return Results.BadRequest(new
+            {
+                message = "Fotograf gerekli."
+            });
+
+        if (file.Length >
+            LoyalAnimal.Server.Services
+                .PetAiMediaValidator.MaxImageBytes)
+            return Results.StatusCode(413);
+
+        await using var stream = file.OpenReadStream();
+
+        media = await LoyalAnimal.Server.Services
+            .PetAiMediaValidator.ReadBoundedAsync(
+                stream,
+                type,
+                cancellationToken);
+
+        var mime = LoyalAnimal.Server.Services
+            .PetAiMediaValidator.Validate(type, media);
+
+        if (mime is null)
+            return Results.StatusCode(415);
+
+        var prompt = LoyalAnimal.Server.Models
+            .PetAiAnalysisTypes.GetPrompt(type);
+
+        using var analysisTimeout =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
+
+        analysisTimeout.CancelAfter(
+            TimeSpan.FromSeconds(60));
+
+        var reply = await aiVetService.AnalyzeImageAsync(
+            prompt,
+            media,
+            mime,
+            analysisTimeout.Token);
+
+        if (string.IsNullOrWhiteSpace(reply) ||
+            reply.Length > 16000)
+            return Results.Problem(
+                detail: "Analiz yaniti alinamadi.",
+                statusCode: 502);
+
+        var analyzedAtUtc = DateTime.UtcNow;
+
+        var disclaimer = type == "Breed"
+            ? "Irk tahmini kesin genetik sonuc degildir."
+            : "Bu analiz veteriner muayenesi ve teshisi yerine gecmez.";
+
+        long? historyId = null;
+
+        if (saveHistory)
+        {
+            await using var transaction =
+                await db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable,
+                    cancellationToken);
+
+            var historyCount =
+                await db.PetAiAnalysisHistories
+                    .CountAsync(
+                        x => x.OwnerUserId == userId.Value,
+                        cancellationToken);
+
+            if (historyCount >= 1000)
+            {
+                return Results.Conflict(new
+                {
+                    message = "Analiz gecmisi kayit siniri doldu."
+                });
+            }
+
+            var history =
+                new LoyalAnimal.Server.Models.PetAiAnalysisHistory
+                {
+                    OwnerUserId = userId.Value,
+                    AnalysisType = type,
+                    Reply = reply,
+                    Disclaimer = disclaimer,
+                    AnalyzedAtUtc = analyzedAtUtc
+                };
+
+            db.PetAiAnalysisHistories.Add(history);
+
+            await db.SaveChangesAsync(
+                cancellationToken);
+
+            await transaction.CommitAsync(
+                cancellationToken);
+
+            historyId = history.Id;
+        }
+
+        context.Response.Headers["Cache-Control"] =
+            "no-store";
+
+        return Results.Ok(new
+        {
+            type,
+            reply,
+            analyzedAtUtc,
+            disclaimer,
+            historyId
+        });
+    }
+    catch (OperationCanceledException) when (
+        cancellationToken.IsCancellationRequested)
+    {
+        throw;
+    }
+    catch (OperationCanceledException)
+    {
+        return Results.Problem(
+            detail: "Analiz zaman asimina ugradi.",
+            statusCode: 504);
+    }
+    catch (BadHttpRequestException ex)
+    {
+        return Results.StatusCode(ex.StatusCode);
+    }
+    catch (InvalidDataException)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz veya buyuk medya dosyasi."
+        });
+    }
+    catch (Exception)
+    {
+        return Results.Problem(
+            detail: "Analiz su anda yapilamiyor.",
+            statusCode: 502);
+    }
+    finally
+    {
+        if (media is not null)
+            System.Security.Cryptography
+                .CryptographicOperations.ZeroMemory(media);
+    }
+}).RequireAuthorization();
+
+
+app.MapPost("/pet-ai/analyze-audio", async (
+    AppDbContext db,
+    HttpContext context,
+    System.Security.Claims.ClaimsPrincipal principal,
+    LoyalAnimal.Server.Services.AiVetService aiVetService,
+    LoyalAnimal.Server.Services.PetAiRequestLimiter requestLimiter,
+    CancellationToken cancellationToken) =>
+{
+    var userId =
+        LoyalAnimal.Server.Security.AuthenticatedUser
+            .GetUserId(principal);
+
+    if (userId is null)
+        return Results.Unauthorized();
+
+    const long maxRequestBytes =
+        10L * 1024 * 1024 + 65536;
+
+    if (context.Request.ContentLength is long length &&
+        length > maxRequestBytes)
+        return Results.StatusCode(413);
+
+    var sizeFeature = context.Features.Get<
+        Microsoft.AspNetCore.Http.Features
+            .IHttpMaxRequestBodySizeFeature>();
+
+    if (sizeFeature is null || sizeFeature.IsReadOnly)
+        return Results.StatusCode(503);
+
+    if (sizeFeature.MaxRequestBodySize is null ||
+        sizeFeature.MaxRequestBodySize > maxRequestBytes)
+        sizeFeature.MaxRequestBodySize = maxRequestBytes;
+
+    if (!context.Request.HasFormContentType ||
+        context.Request.ContentType is null ||
+        !context.Request.ContentType.StartsWith(
+            "multipart/form-data",
+            StringComparison.OrdinalIgnoreCase))
+        return Results.BadRequest(new
+        {
+            message = "Multipart form gerekli."
+        });
+
+    context.Features.Set<
+        Microsoft.AspNetCore.Http.Features.IFormFeature>(
+        new Microsoft.AspNetCore.Http.Features.FormFeature(
+            context.Request,
+            new Microsoft.AspNetCore.Http.Features.FormOptions
+            {
+                MultipartBodyLengthLimit =
+                    maxRequestBytes,
+
+                ValueCountLimit = 4,
+
+                ValueLengthLimit = 128,
+
+                KeyLengthLimit = 64,
+
+                MultipartHeadersCountLimit = 8,
+
+                MultipartHeadersLengthLimit = 4096
+            }));
+
+    // PET AI AUDIO REQUEST QUOTA
+
+    using var lease = requestLimiter.TryAcquire(
+        userId.Value,
+        out var retryAfterSeconds);
+
+    if (lease is null)
+    {
+        context.Response.Headers["Retry-After"] =
+            retryAfterSeconds.ToString(
+                System.Globalization.CultureInfo.InvariantCulture);
+
+        context.Response.Headers["Cache-Control"] =
+            "no-store";
+
+        return Results.Json(
+            new
+            {
+                message = "Analiz sinirina ulasildi. Daha sonra tekrar deneyin.",
+                retryAfterSeconds
+            },
+            statusCode: 429);
+    }
+
+    byte[]? media = null;
+
+    try
+    {
+        var form = await context.Request.ReadFormAsync(
+            cancellationToken);
+
+        if (form.Files.Count != 1 ||
+            form.Count < 1 ||
+            form.Count > 2 ||
+            form.Keys.Any(key =>
+                key != "type" &&
+                key != "saveHistory") ||
+            form["type"].Count != 1 ||
+            (form.ContainsKey("saveHistory") &&
+                form["saveHistory"].Count != 1))
+            return Results.BadRequest(new
+            {
+                message = "Tek dosya ve analiz turu gerekli."
+            });
+
+        var type = form["type"].ToString();
+
+        var saveHistory = false;
+
+        if (form.ContainsKey("saveHistory") &&
+            !bool.TryParse(
+                form["saveHistory"].ToString(),
+                out saveHistory))
+        {
+            return Results.BadRequest(new
+            {
+                message = "Gecersiz gecmis kaydetme tercihi."
+            });
+        }
+
+        if (saveHistory)
+        {
+            var ownerExists = await db.Users
+                .AnyAsync(
+                    x => x.Id == userId.Value,
+                    cancellationToken);
+
+            if (!ownerExists)
+                return Results.Unauthorized();
+        }
+
+
+        if (!LoyalAnimal.Server.Models
+                .PetAiAnalysisTypes.IsAudioAnalysis(type))
+            return Results.BadRequest(new
+            {
+                message = "Gecersiz analiz turu."
+            });
+
+        var file = form.Files.GetFile("file");
+
+        if (file is null || file.Length <= 0)
+            return Results.BadRequest(new
+            {
+                message = "Ses dosyasi gerekli."
+            });
+
+        if (file.Length >
+            LoyalAnimal.Server.Services
+                .PetAiMediaValidator.MaxAudioBytes)
+            return Results.StatusCode(413);
+
+        await using var stream = file.OpenReadStream();
+
+        media = await LoyalAnimal.Server.Services
+            .PetAiMediaValidator.ReadBoundedAsync(
+                stream,
+                type,
+                cancellationToken);
+
+        var mime = LoyalAnimal.Server.Services
+            .PetAiMediaValidator.Validate(type, media);
+
+        if (mime is null)
+            return Results.StatusCode(415);
+
+        var prompt = LoyalAnimal.Server.Models
+            .PetAiAnalysisTypes.GetPrompt(type);
+
+        using var analysisTimeout =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken);
+
+        analysisTimeout.CancelAfter(
+            TimeSpan.FromSeconds(60));
+
+        var reply = await aiVetService.AnalyzeAudioAsync(
+            prompt,
+            media,
+            mime,
+            analysisTimeout.Token);
+
+        if (string.IsNullOrWhiteSpace(reply) ||
+            reply.Length > 16000)
+            return Results.Problem(
+                detail: "Analiz yaniti alinamadi.",
+                statusCode: 502);
+
+        var analyzedAtUtc = DateTime.UtcNow;
+
+        var disclaimer = "Ses analizi kesin bir tercume veya veteriner teshisi degildir.";
+
+        long? historyId = null;
+
+        if (saveHistory)
+        {
+            await using var transaction =
+                await db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable,
+                    cancellationToken);
+
+            var historyCount =
+                await db.PetAiAnalysisHistories
+                    .CountAsync(
+                        x => x.OwnerUserId == userId.Value,
+                        cancellationToken);
+
+            if (historyCount >= 1000)
+            {
+                return Results.Conflict(new
+                {
+                    message = "Analiz gecmisi kayit siniri doldu."
+                });
+            }
+
+            var history =
+                new LoyalAnimal.Server.Models.PetAiAnalysisHistory
+                {
+                    OwnerUserId = userId.Value,
+                    AnalysisType = type,
+                    Reply = reply,
+                    Disclaimer = disclaimer,
+                    AnalyzedAtUtc = analyzedAtUtc
+                };
+
+            db.PetAiAnalysisHistories.Add(history);
+
+            await db.SaveChangesAsync(
+                cancellationToken);
+
+            await transaction.CommitAsync(
+                cancellationToken);
+
+            historyId = history.Id;
+        }
+
+        context.Response.Headers["Cache-Control"] =
+            "no-store";
+
+        return Results.Ok(new
+        {
+            type,
+            reply,
+            analyzedAtUtc,
+            disclaimer,
+            historyId
+        });
+    }
+    catch (OperationCanceledException) when (
+        cancellationToken.IsCancellationRequested)
+    {
+        throw;
+    }
+    catch (OperationCanceledException)
+    {
+        return Results.Problem(
+            detail: "Analiz zaman asimina ugradi.",
+            statusCode: 504);
+    }
+    catch (BadHttpRequestException ex)
+    {
+        return Results.StatusCode(ex.StatusCode);
+    }
+    catch (InvalidDataException)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Gecersiz veya buyuk medya dosyasi."
+        });
+    }
+    catch (Exception)
+    {
+        return Results.Problem(
+            detail: "Analiz su anda yapilamiyor.",
+            statusCode: 502);
+    }
+    finally
+    {
+        if (media is not null)
+            System.Security.Cryptography
+                .CryptographicOperations.ZeroMemory(media);
+    }
+}).RequireAuthorization();
+
 app.MapPost("/ai-vet/analyze-image", async (
     HttpRequest request,
     AiVetService aiVetService,
@@ -4345,7 +9979,26 @@ app.MapPost("/ai-vet/analyze-image", async (
     }
 }).RequireAuthorization();
 
+
+// PAYTR RESULT ENDPOINTS
+LoyalAnimal.Server.Services.Payments.PayTrResultEndpoints
+    .MapPayTrResultEndpoints(app);
+
+
+LoyalAnimal.Server.Services.Payments.PayTrRecoveryEndpoints
+    .MapPayTrRecoveryEndpoints(app);
+
+LoyalAnimal.Server.Services.Payments.Refunds.PayTrRefundReadEndpoints.MapPayTrRefundReadEndpoints(app);
+LoyalAnimal.Server.Services.Payments.Refunds.PayTrRefundWriteEndpoints.Map(app);
+
+if (app.Services.GetRequiredService<LoyalAnimal.Server.Services.Payments.PayTrOptions>().RefundSandbox)
+    LoyalAnimal.Server.Services.Payments.Refunds.PayTrSandbox.Map(app.MapGroup("/test"));
+LoyalAnimal.Server.Services.Payments.Subscriptions.StoreSubscriptionEndpoints.Map(app);
+
+LoyalAnimal.Server.Services.Payments.Subscriptions.StorePurchaseWriteEndpoints.Map(app);
+
 app.Run();
+
 
 // PostgreSQL URL converter
 static string ConvertDatabaseUrl(string databaseUrl)

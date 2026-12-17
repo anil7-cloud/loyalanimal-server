@@ -115,6 +115,16 @@ public sealed class CloudinaryDeletionWorker : BackgroundService
                     var result = await cloudinary.DeleteResourcesAsync(new DelResParams
                     {
                         Prefix = job.PublicIdPrefix,
+                        Type = (
+                            job.PublicIdPrefix.StartsWith(
+                                "loyalanimal/pet-walks/",
+                                StringComparison.Ordinal)
+                            ||
+                            job.PublicIdPrefix.StartsWith(
+                                "loyalanimal/pet-ai-videos/",
+                                StringComparison.Ordinal))
+                            ? "authenticated"
+                            : "upload",
                         Invalidate = true,
                         NextCursor = cursor
                     }, timeout.Token);
