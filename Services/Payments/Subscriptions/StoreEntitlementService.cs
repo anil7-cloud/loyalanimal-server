@@ -29,6 +29,31 @@ public sealed class StoreEntitlementService(
                 x.ExpiresAtUtc > x.PurchasedAtUtc)
             .ToListAsync(ct);
 
+
+        var enforceFreshness = string.Equals(
+            Environment.GetEnvironmentVariable(
+                "STORE_FRESHNESS_ENFORCEMENT_ENABLED"),
+            "true",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (enforceFreshness)
+        {
+            subscriptions = subscriptions.Where(x =>
+                StoreVerificationFreshness.CanGrantAccess(
+                    x.PurchasedAtUtc,
+                    x.ExpiresAtUtc,
+                    x.VerifiedAtUtc.Kind == DateTimeKind.Unspecified
+                        ? DateTime.SpecifyKind(
+                            x.VerifiedAtUtc, DateTimeKind.Utc)
+                        : x.VerifiedAtUtc,
+                    now,
+                    x.ProviderVerified,
+                    x.Revoked,
+                    x.Refunded,
+                    x.Sandbox))
+                .ToList();
+        }
+
         var plan = "Free";
 
         foreach (var subscription in subscriptions)
