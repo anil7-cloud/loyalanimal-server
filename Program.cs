@@ -355,6 +355,11 @@ builder.Services.AddScoped<
     LoyalAnimal.Server.Services.Payments.Subscriptions
         .AppleRevocationVerifier>();
 
+builder.Services.AddSingleton<
+    LoyalAnimal.Server.Services.Payments.Shopier.ShopierOptions>();
+builder.Services.AddScoped<
+    LoyalAnimal.Server.Services.Payments.Shopier.ShopierApiClient>();
+
 var app = builder.Build();
 
 // DB INIT
