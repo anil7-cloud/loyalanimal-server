@@ -19,7 +19,7 @@ public sealed class AppleSubscriptionStatusClient(
             return null;
 
         var url =
-            "https://api.storekit.itunes.apple.com" +
+            "https://api.storekit.apple.com" +
             "/inApps/v1/subscriptions/" +
             Uri.EscapeDataString(transactionId);
 

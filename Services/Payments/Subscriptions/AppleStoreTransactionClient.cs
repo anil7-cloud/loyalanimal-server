@@ -20,8 +20,8 @@ public sealed class AppleStoreTransactionClient(
             return null;
 
         var host = sandbox
-            ? "https://api.storekit-sandbox.itunes.apple.com"
-            : "https://api.storekit.itunes.apple.com";
+            ? "https://api.storekit-sandbox.apple.com"
+            : "https://api.storekit.apple.com";
 
         var url = host +
             "/inApps/v1/transactions/" +
